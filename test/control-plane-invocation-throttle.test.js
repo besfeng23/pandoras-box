@@ -189,6 +189,19 @@ test('ezevd ledger bundle is isolated, native-only, and has a data-preserving ro
   assert.match(contents[5], /drop table private\.execution_plans/);
 });
 
+
+test('canonical Memory evidence writes stay on the Memory API and xyef storage boundary', async () => {
+  const [intake, serviceConfig, memoryContracts] = await Promise.all([
+    readFile('src/tools/memory-evidence-intake-core.js', 'utf8'),
+    readFile('src/runtime/service-config.js', 'utf8'),
+    readFile('packages/pandora-operations-memory/contracts.mjs', 'utf8'),
+  ]);
+  assert.match(intake, /fetchFn\(\x60\$\{origin\}\/api\/projectos\/memory\/evidence-candidates\x60/);
+  assert.match(serviceConfig, /DEFAULT_MEMORY_ORIGIN = 'https:\/\/pandorasbox-memory\.vercel\.app'/);
+  assert.match(memoryContracts, /MEMORY_PROJECT_REF = 'xyefkykwuppbweabvvmk'/);
+  assert.doesNotMatch(intake, /jcyqixttuebxqqfkjonq/);
+});
+
 test('the source-authority control endpoint remains on its existing project', async () => {
   const source = await readFile('src/projectos/canonical-status-provider.js', 'utf8');
   assert.match(source, /https:\/\/jcyqixttuebxqqfkjonq\.supabase\.co\/functions\/v1\/mcpmaster-supabase-control/);
