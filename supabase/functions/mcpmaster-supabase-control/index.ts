@@ -488,7 +488,11 @@ function routeForInput(input: Record<string, unknown>): ControlRoute | undefined
     const keyHash = requiredString(input, "keyHash");
     const limit = requiredInteger(input, "limit", 1, 10_000);
     const windowSeconds = requiredInteger(input, "windowSeconds", 1, 3_600);
-    if (!keyHash || !/^[0-9a-f]{64}$/.test(keyHash) || !limit || !windowSeconds) return undefined;
+    const batchSize = input.batchSize === undefined
+      ? 1
+      : requiredInteger(input, "batchSize", 1, 5);
+    if (!keyHash || !/^[0-9a-f]{64}$/.test(keyHash)
+      || !limit || !windowSeconds || !batchSize || batchSize > limit) return undefined;
     return {
       action: "runtime_rate_limit_consume",
       rpc: "consume_runtime_rate_limit",
@@ -497,6 +501,7 @@ function routeForInput(input: Record<string, unknown>): ControlRoute | undefined
         p_key_hash: keyHash,
         p_limit: limit,
         p_window_seconds: windowSeconds,
+        p_increment: batchSize,
       },
     };
   }

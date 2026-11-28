@@ -5,7 +5,7 @@ const zod_1 = require("zod");
 const plan_memory_context_js_1 = require("./plan-memory-context.js");
 const plan_context_ledger_client_js_1 = require("./plan-context-ledger-client.js");
 const source_authority_js_1 = require("./source-authority.js");
-const DEFAULT_CONTROL_URL = 'https://jcyqixttuebxqqfkjonq.supabase.co/functions/v1/mcpmaster-supabase-control';
+const DEFAULT_CONTROL_URL = 'https://ezevdupejriywcwqaskl.supabase.co/functions/v1/mcpmaster-supabase-control';
 const DEFAULT_TIMEOUT_MS = 10000;
 const MAX_TIMEOUT_MS = 30000;
 const DEFAULT_MAX_RESPONSE_BYTES = 512000;
@@ -152,7 +152,7 @@ exports.ExecutionLedgerFinalizationError = ExecutionLedgerFinalizationError;
 function validatedEndpoint(raw) {
     const endpoint = new URL(raw);
     if (endpoint.protocol !== 'https:'
-        || endpoint.hostname !== 'jcyqixttuebxqqfkjonq.supabase.co'
+        || endpoint.hostname !== 'ezevdupejriywcwqaskl.supabase.co'
         || endpoint.pathname !== '/functions/v1/mcpmaster-supabase-control'
         || endpoint.username
         || endpoint.password
