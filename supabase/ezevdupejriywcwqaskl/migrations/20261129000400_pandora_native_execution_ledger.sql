@@ -1,5 +1,5 @@
 -- ezevd-native execution-plan RPCs.
--- This project deliberately has no legacy ProjectOS intake_id dependency.
+-- This project does not depend on the retired ProjectOS intake column.
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '5min';
