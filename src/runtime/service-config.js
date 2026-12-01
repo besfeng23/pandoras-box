@@ -16,6 +16,8 @@ const crypto_1 = require("node:crypto");
  * and deployed application behind this hostname are authoritative.
  */
 const DEFAULT_MEMORY_ORIGIN = 'https://pandorasbox-memory.vercel.app';
+// The outer gateway budget must outlast the Memory proxy's 15-second deadline.
+const DEFAULT_MEMORY_TIMEOUT_MS = 20000;
 const PANDORA_MCP_SUPABASE_ORIGIN = 'https://ezevdupejriywcwqaskl.supabase.co';
 const PANDORA_MCP_SUPABASE_URL_ENV = 'MCPMASTER_PANDORA_MCP_SUPABASE_URL';
 const PANDORA_MCP_SUPABASE_PUBLISHABLE_KEY_ENV = 'MCPMASTER_PANDORA_MCP_SUPABASE_PUBLISHABLE_KEY';
@@ -477,7 +479,7 @@ function buildMemoryConfiguration(context) {
         allowedNamespaces: memoryNamespaces(),
         grantedScopes: memoryScopes(),
         allowMutations: memoryMutationsEnabled(),
-        timeoutMs: boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', 8000, 250, 30000),
+        timeoutMs: boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', DEFAULT_MEMORY_TIMEOUT_MS, 250, 30000),
         maxResponseBytes: boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_MAX_RESPONSE_BYTES', 500000, 1024, 2000000),
     };
 }
@@ -526,7 +528,7 @@ function inspectToolConfiguration(toolName) {
             memoryNamespaces();
             memoryScopes();
             memoryMutationsEnabled();
-            boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', 8000, 250, 30000);
+            boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', DEFAULT_MEMORY_TIMEOUT_MS, 250, 30000);
             boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_MAX_RESPONSE_BYTES', 500000, 1024, 2000000);
             if (process.env.VERCEL === '1' || process.env.VERCEL_ENV || process.env.VERCEL_OIDC_TOKEN) {
                 return { configured: true, missing: [] };
