@@ -29,6 +29,7 @@
     "@modelcontextprotocol/sdk": "1.32.1",
     "@modelcontextprotocol/client": "2.2.0",
     "@modelcontextprotocol/core": "2.2.0",
+    "cross-spawn": "7.1.0",
     "ip-address": "10.7.2",
     "tar": "7.5.22",
     "@vercel/backends": {

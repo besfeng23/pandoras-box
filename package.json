@@ -73,6 +73,7 @@
     ],
     "overrides": {
         "ajv": "^8.18.0",
+        "cross-spawn": "7.1.0",
         "diff": "4.0.4",
         "hono": "4.13.7",
         "undici": "6.28.0",

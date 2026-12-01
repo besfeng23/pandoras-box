@@ -87,6 +87,11 @@ const PlanSchema = zod_1.z.object({
     memoryContextRecorded: zod_1.z.boolean().optional(),
 });
 const PlanResponseSchema = zod_1.z.object({ ok: zod_1.z.literal(true), plan: PlanSchema });
+const FinalizationReceiptSchema = PlanSchema.extend({
+    status: FinalPlanStatusSchema,
+    completedAt: zod_1.z.string().datetime({ offset: true }),
+    durationMs: zod_1.z.number().int().nonnegative(),
+});
 const PlanListResponseSchema = zod_1.z.object({
     ok: zod_1.z.literal(true),
     plans: zod_1.z.array(PlanSchema).max(500),
@@ -420,28 +425,49 @@ class ExecutionLedgerClient {
             if (plan.planId !== planId.data || plan.status !== finalStatus.data) {
                 throw new ExecutionLedgerError('Execution ledger returned a mismatched finalization response', 502);
             }
+            // The authenticated control RPC returns this receipt only after the
+            // exact plan update and audit append commit. Historical plan listings
+            // can exceed the response limit and are not needed to confirm that ack.
+            const receipt = FinalizationReceiptSchema.safeParse(plan);
+            const expectedDuration = typeof input.durationMs === 'number' && Number.isFinite(input.durationMs)
+                ? Math.max(0, Math.floor(input.durationMs))
+                : 0;
+            if (receipt.success && receipt.data.durationMs === expectedDuration) {
+                return receipt.data.terminalOutcome
+                    ? assertTerminalOutcomeReadback(receipt.data, input, finalStatus.data)
+                    : receipt.data;
+            }
         }
         catch (error) {
             lastError = error;
         }
         let observedStatus = null;
-        try {
-            const plans = await this.listPlans(vercelOidcToken, 500);
-            const observed = plans.find((plan) => plan.planId === planId.data);
-            observedStatus = observed?.status ?? null;
-            if (observed && observed.status === finalStatus.data) {
-                return assertTerminalOutcomeReadback(observed, input, finalStatus.data);
+        let readbackAttempts = 0;
+        // A lost/invalid acknowledgement needs independent durable evidence.
+        // Start with recent plans; preserve the existing bounded historical
+        // fallback only when the exact plan is outside a full recent result.
+        for (const limit of [10, 500]) {
+            try {
+                readbackAttempts += 1;
+                const plans = await this.listPlans(vercelOidcToken, limit);
+                const observed = plans.find((plan) => plan.planId === planId.data);
+                observedStatus = observed?.status ?? null;
+                if (observed && observed.status === finalStatus.data) {
+                    return assertTerminalOutcomeReadback(observed, input, finalStatus.data);
+                }
+                if (observed || plans.length < limit) break;
             }
-        }
-        catch (error) {
-            lastError = error;
+            catch (error) {
+                lastError = error;
+                break;
+            }
         }
         console.error(JSON.stringify({
             event: 'execution_audit_reconciliation_required',
             planId: planId.data,
             finalStatus: finalStatus.data,
             observedStatus,
-            attempts: 1,
+            attempts: readbackAttempts,
             errorType: lastError instanceof Error ? lastError.name : 'unknown',
         }));
         throw new ExecutionLedgerFinalizationError({

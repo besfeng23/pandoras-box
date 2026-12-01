@@ -5,6 +5,7 @@ exports.EVIDENCE_CANDIDATE_SUBMIT_SCOPE = void 0;
 exports.submitEvidenceCandidate = submitEvidenceCandidate;
 
 const { z } = require("zod");
+const { randomUUID } = require("node:crypto");
 const core = require("./memory-evidence-intake-core.js");
 const { markProviderOutcome } = require("../runtime/provider-execution-state-machine.js");
 
@@ -156,7 +157,17 @@ async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis
 
   try {
     OutcomeObservationArgsSchema.parse(args);
-  } catch (error) {
+  } catch {
+    const error = new core.MemoryEvidenceSubmissionError({
+      httpStatus: 400,
+      outerStatus: 400,
+      summary: "Pandora Memory candidate does not satisfy the evidence contract",
+      safeErrorCode: "evidence_candidate_invalid",
+      validationCategory: "candidate_validation",
+      retryable: false,
+      correlationId: randomUUID(),
+      timestamp: new Date().toISOString(),
+    });
     throw markProviderOutcome(error, "failed_before_side_effects", "local_schema_validation");
   }
 
