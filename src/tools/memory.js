@@ -6,7 +6,8 @@ const zod_1 = require("zod");
 const memory_response_1 = require("./memory-response");
 const memory_governance_1 = require("./memory-governance");
 const memory_evidence_intake_1 = require("./memory-evidence-intake");
-const DEFAULT_TIMEOUT_MS = 8000;
+// Leave headroom beyond the Memory proxy's 15-second request deadline.
+const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_MAX_RESPONSE_BYTES = 500000;
 const DEFAULT_CANONICAL_MAX_AGE_MS = 86_400_000;
 const SAFE_READ_MAX_ATTEMPTS = 3;
