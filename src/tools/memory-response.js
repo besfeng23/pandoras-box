@@ -186,6 +186,29 @@ const CanonicalRecordSchema = zod_1.z.object({
     created_at: TimestampSchema.nullable().optional(),
     updated_at: TimestampSchema.nullable().optional(),
 }).strip();
+const ProposedRecordSchema = zod_1.z.object({
+    id: zod_1.z.string().uuid(),
+    review_item_id: zod_1.z.string().uuid(),
+    namespace: NamespaceSchema,
+    project_id: zod_1.z.string().uuid(),
+    project_key: zod_1.z.string().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/),
+    title: zod_1.z.string().min(1).max(200),
+    summary: zod_1.z.string().min(1).max(1800),
+    proof_stage: zod_1.z.enum(['documented', 'implemented', 'tested', 'deployed', 'production_verified']),
+    evidence_kind: zod_1.z.enum(['owner_instruction', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure']),
+    status: zod_1.z.literal('pending_review'),
+    approved: zod_1.z.literal(false),
+    canonical: zod_1.z.literal(false),
+    created_at: zod_1.z.string().datetime({ offset: true }),
+    source_ref: zod_1.z.string().min(1).max(512),
+}).strip().superRefine((record, ctx) => {
+    if (record.evidence_kind === 'owner_instruction' && record.proof_stage !== 'documented') {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Owner instructions are documented proposals only' });
+    }
+    if (!['pandora', 'projectos'].some(source => record.source_ref.startsWith(`${source}-evidence:${record.project_id}:`))) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Proposed evidence source does not match its project' });
+    }
+});
 const RiskWarningSchema = zod_1.z.union([ProfileSchema, OpenLoopSchema]);
 const HealthResponseSchema = zod_1.z.object({
     ok: zod_1.z.boolean(),
@@ -210,12 +233,20 @@ const SearchResponseSchema = zod_1.z.object({
     recent_events: zod_1.z.array(RecentEventSchema).max(50).default([]),
     semantic_matches: zod_1.z.array(SemanticMatchSchema).max(50).default([]),
     canonical_records: zod_1.z.array(CanonicalRecordSchema).max(50).optional(),
+    proposed_records: zod_1.z.array(ProposedRecordSchema).max(50).default([]),
     approved_record_count: zod_1.z.number().int().min(0).optional(),
     requested_canon_statuses: zod_1.z.array(zod_1.z.string().max(80)).max(10).optional(),
     retrieval_mode: zod_1.z.string().max(80).optional(),
     retrieval_reasoning_summary: zod_1.z.string().max(4000).optional(),
     warnings: zod_1.z.array(zod_1.z.string().max(500)).max(100).default([]),
-}).strip();
+}).strip().superRefine((response, ctx) => {
+    if (response.proposed_records.some(record =>
+        record.namespace !== response.namespace ||
+        record.project_id !== response.project_id ||
+        record.project_key !== response.project_key)) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Proposed evidence escaped the requested scope' });
+    }
+});
 function isConnectedMemoryStatus(status) {
     return status === "pandora-connected" || status === "projectos-connected";
 }

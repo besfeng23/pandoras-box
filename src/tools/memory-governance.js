@@ -46,6 +46,37 @@ function normalizeRecord(raw) {
         updatedAt: raw.updated_at ?? null,
     };
 }
+function normalizeProposedCandidates(response) {
+    if (!Array.isArray(response.proposed_records)) return [];
+    return response.proposed_records.filter(record =>
+        isRecord(record) && record.status === 'pending_review' &&
+        record.approved === false && record.canonical === false &&
+        record.namespace === response.namespace && record.project_id === response.project_id &&
+        record.project_key === response.project_key &&
+        typeof record.id === 'string' && typeof record.summary === 'string'
+    ).map(record => ({
+        id: record.id,
+        title: record.title,
+        body: record.summary,
+        canonStatus: 'draft',
+        approved: false,
+        trust: 'proposed',
+        memoryType: record.evidence_kind === 'owner_instruction' ? 'owner_instruction' : 'evidence_candidate',
+        strength: null,
+        confidence: null,
+        provenance: {
+            sourceRef: record.source_ref,
+            projectId: record.project_id,
+            projectKey: record.project_key,
+            evidenceKind: record.evidence_kind,
+            proofStage: record.proof_stage,
+            reviewItemId: record.review_item_id,
+        },
+        sourceSummary: record.source_ref,
+        createdAt: record.created_at,
+        updatedAt: record.created_at,
+    }));
+}
 /**
  * A record participates in conflict detection only when it declares what it is
  * asserting. `subject_key` names the claim (for example
@@ -132,7 +163,10 @@ function evaluateCanonicalContext(response, options = {}) {
     const records = rawRecords.map(normalizeRecord);
     const approved = records.filter((record) => record.trust === 'approved_canonical' ||
         record.trust === 'approved_provisional');
-    const proposed = records.filter((record) => record.trust === 'proposed');
+    const proposed = [
+        ...records.filter((record) => record.trust === 'proposed'),
+        ...normalizeProposedCandidates(response),
+    ];
     if (approved.length === 0) {
         degradedReasons.push('No approved canonical records were returned for this project.');
     }

@@ -146,6 +146,7 @@ const ProofStageSchema = z.enum([
 ]);
 
 const EvidenceKindSchema = z.enum([
+  "owner_instruction",
   "verified_build",
   "verified_preview",
   "verified_publish",
@@ -153,6 +154,7 @@ const EvidenceKindSchema = z.enum([
   "repeated_failure",
 ]);
 const EVIDENCE_KIND_PROOF_STAGES = Object.freeze({
+  owner_instruction: new Set(["documented"]),
   verified_build: new Set(["tested", "deployed", "production_verified"]),
   verified_preview: new Set(["deployed", "production_verified"]),
   verified_publish: new Set(["production_verified"]),
@@ -160,6 +162,7 @@ const EVIDENCE_KIND_PROOF_STAGES = Object.freeze({
   repeated_failure: new Set(["tested", "deployed", "production_verified"]),
 });
 const EVIDENCE_KIND_REQUIRED_TYPES = Object.freeze({
+  owner_instruction: ["user_instruction"],
   verified_build: ["build_job", "project_version", "verification_run"],
   verified_preview: ["project_version", "preview_deployment", "verification_run"],
   verified_publish: ["project_version", "production_deployment", "verification_run"],
@@ -200,7 +203,22 @@ const ProvenanceSchema = z.object({
   observed_at: z.string().datetime({ offset: true }),
 }).strict();
 
-exports.EvidenceCandidateArgsSchema = z.object({
+// Older connector schemas omitted evidenceKind entirely. Only recover that
+// narrowly identified instruction case; never infer a verified outcome kind or
+// reinterpret an explicitly supplied invalid value.
+function normalizeDocumentedInstruction(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)
+      && !Object.hasOwn(value, "evidenceKind")
+      && value.proofStage === "documented"
+      && value.provenance?.source_type === "user_instruction"
+      && Array.isArray(value.evidenceRefs)
+      && value.evidenceRefs.some((ref) => ref?.type === "user_instruction")) {
+    return { ...value, evidenceKind: "owner_instruction" };
+  }
+  return value;
+}
+
+exports.EvidenceCandidateArgsSchema = z.preprocess(normalizeDocumentedInstruction, z.object({
   namespace: NamespaceSchema,
   projectId: z.string().uuid().optional(),
   projectKey: z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/).optional(),
@@ -225,12 +243,16 @@ exports.EvidenceCandidateArgsSchema = z.object({
   if (!required.every((type) => types.has(type))) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "evidenceRefs are incomplete for evidenceKind" });
   }
-  if (value.evidenceKind === "repeated_failure") {
+  if (value.evidenceKind === "owner_instruction") {
+    if (value.provenance.source_type !== "user_instruction") {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "owner_instruction requires user_instruction provenance" });
+    }
+  } else if (value.evidenceKind === "repeated_failure") {
     if (value.evidenceRefs.length < 2) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "repeated_failure requires repeated evidence" });
   } else if (!value.evidenceRefs.some((ref) => typeof ref.sha256 === "string")) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "verified evidence requires a SHA-256-backed ref" });
   }
-});
+}));
 
 function normalizeOrigin(value) {
   let url;
@@ -502,7 +524,20 @@ function submissionFailure(input) {
 }
 
 async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis.fetch) {
-  const input = exports.EvidenceCandidateArgsSchema.parse(args);
+  const parsed = exports.EvidenceCandidateArgsSchema.safeParse(args);
+  if (!parsed.success) {
+    // Do not echo arbitrary input values in a durable plan/audit error.
+    throw submissionFailure({
+      httpStatus: 400,
+      summary: "Pandora Memory candidate does not satisfy the evidence contract",
+      safeErrorCode: "evidence_candidate_invalid",
+      validationCategory: "candidate_validation",
+      retryable: false,
+      correlationId: randomUUID(),
+      outerStatus: 400,
+    });
+  }
+  const input = parsed.data;
   if (!configuration?.allowedNamespaces?.includes(input.namespace)) {
     throw new Error(`Pandora Memory namespace is not allowed: ${input.namespace}`);
   }

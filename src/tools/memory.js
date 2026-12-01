@@ -32,6 +32,7 @@ const SearchArgsSchema = zod_1.z.object({
     includeProfiles: zod_1.z.boolean().default(true),
     includeRecent: zod_1.z.boolean().default(true),
     includeOpenLoops: zod_1.z.boolean().default(true),
+    includeProposed: zod_1.z.boolean().default(false),
 });
 const CanonicalContextArgsSchema = zod_1.z.object({
     namespace: NamespaceSchema.default('real_life'),
@@ -196,7 +197,7 @@ class PandoraMemoryMCPServer {
         if (!this.config.allowedNamespaces.includes(input.namespace)) {
             throw new PandoraMemoryError(`Pandora Memory namespace is not allowed: ${input.namespace}`, 403, 'namespace_not_allowed');
         }
-        return (0, memory_response_1.sanitizeMemorySearchResponse)(await this.request('/api/pandora/memory/search', 'POST', {
+        const result = (0, memory_response_1.sanitizeMemorySearchResponse)(await this.request('/api/pandora/memory/search', 'POST', {
             namespace: input.namespace,
             project_key: input.projectKey,
             query: input.query,
@@ -206,7 +207,13 @@ class PandoraMemoryMCPServer {
             include_profiles: input.includeProfiles,
             include_recent: input.includeRecent,
             include_open_loops: input.includeOpenLoops,
+            include_proposed: input.includeProposed,
         }));
+        if (input.includeProposed && result.proposed_records.length > 0 &&
+            (result.namespace !== input.namespace || result.project_key !== input.projectKey)) {
+            throw new PandoraMemoryError('Pandora Memory proposed records do not match the requested scope', 502, 'response_scope_mismatch');
+        }
+        return input.includeProposed ? result : { ...result, proposed_records: [] };
     }
     /**
      * Recover governed project context in one operation.
@@ -223,6 +230,7 @@ class PandoraMemoryMCPServer {
             query: input.query,
             currentTask: input.currentTask,
             maxItems: input.maxItems,
+            includeProposed: input.includeProposed,
         }));
         const context = (0, memory_governance_1.evaluateCanonicalContext)(search, {
             maxAgeMs: input.maxAgeMs,
@@ -345,6 +353,7 @@ exports.memoryTools = {
                 includeProfiles: { type: 'boolean', default: true },
                 includeRecent: { type: 'boolean', default: true },
                 includeOpenLoops: { type: 'boolean', default: true },
+                includeProposed: { type: 'boolean', default: false, description: 'Retrieve pending review candidates separately from approved memory; never treats them as canonical' },
             },
             required: ['query'],
         },
@@ -359,7 +368,12 @@ exports.memoryTools = {
                 projectKey: { type: 'string', description: 'Exact Pandora project key when known' },
                 title: { type: 'string' },
                 summary: { type: 'string', maxLength: 1800 },
-                proofStage: { type: 'string', enum: ['documented', 'implemented', 'tested', 'deployed', 'production_verified'] },
+                proofStage: { type: 'string', enum: ['documented', 'tested', 'deployed', 'production_verified'] },
+                evidenceKind: {
+                    type: 'string',
+                    enum: ['owner_instruction', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure'],
+                    description: 'owner_instruction requires documented proof, user_instruction provenance and a user_instruction reference. Verified outcomes retain their evidence and digest requirements',
+                },
                 claim: { type: 'string' },
                 evidenceRefs: {
                     type: 'array',
@@ -388,7 +402,7 @@ exports.memoryTools = {
                 },
                 idempotencyKey: { type: 'string' },
             },
-            required: ['namespace', 'title', 'summary', 'proofStage', 'claim', 'evidenceRefs', 'provenance', 'idempotencyKey'],
+            required: ['namespace', 'title', 'summary', 'proofStage', 'evidenceKind', 'claim', 'evidenceRefs', 'provenance', 'idempotencyKey'],
             additionalProperties: false,
         },
     },
