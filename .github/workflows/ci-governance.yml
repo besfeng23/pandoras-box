@@ -105,6 +105,7 @@ jobs:
 
   gov_dependency_dependency-review:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.dependency_review == 'true' }}
