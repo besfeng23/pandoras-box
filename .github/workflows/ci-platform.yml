@@ -116,6 +116,7 @@ jobs:
 
   plat_engineering_project-tools:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -172,6 +173,7 @@ jobs:
 
   plat_engineering_workflow-lint:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -205,6 +207,7 @@ jobs:
 
   plat_engineering_secret-scan:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -226,6 +229,7 @@ jobs:
 
   plat_engineering_vulnerability-scan:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
