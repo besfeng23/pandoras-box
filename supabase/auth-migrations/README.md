@@ -25,6 +25,8 @@ An absent or differently valued flag keeps the bridge disabled. Confirm both
 existing and current ChatGPT apps. The dedicated issuer's OAuth metadata and
 authentication path remain unchanged.
 
-Rollback: disable the gateway feature flag, disable the affected binding, and
-restore the prior gateway deployment. Retain migration and incident evidence;
+Rollback: disable the affected binding immediately and restore the prior
+gateway deployment. Also remove the gateway feature flag for future builds;
+Vercel environment changes do not alter an existing deployment's snapshot.
+Retain migration and incident evidence;
 do not delete users, clients, sessions, or stored Memory as part of rollback.

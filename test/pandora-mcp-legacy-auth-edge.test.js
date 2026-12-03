@@ -2,11 +2,19 @@
 
 const { before, test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 let core;
 let assertProductionVercelClaims;
 before(async () => {
-  core = await import("../supabase/functions/pandora-mcp-legacy-auth/bridge-core.mjs");
-  ({ assertProductionVercelClaims } = await import("../supabase/functions/pandora-mcp-legacy-auth/identity-policy.mjs"));
+  core = await import("../supabase/auth-functions/pandora-mcp-legacy-auth/bridge-core.mjs");
+  ({ assertProductionVercelClaims } = await import("../supabase/auth-functions/pandora-mcp-legacy-auth/identity-policy.mjs"));
+});
+
+test("dedicated Auth source stays outside the shared project's bulk deployment", () => {
+  assert.equal(fs.existsSync("supabase/functions/pandora-mcp-legacy-auth"), false);
+  assert.doesNotMatch(fs.readFileSync("supabase/config.toml", "utf8"), /^\[functions\.pandora-mcp-legacy-auth\]$/m);
+  const scripts = JSON.parse(fs.readFileSync("package.json", "utf8")).scripts;
+  assert.ok(scripts["check:supabase:types"].split(/\s+/).includes("supabase/auth-functions/pandora-mcp-legacy-auth/index.ts"));
 });
 
 const NOW = Date.parse("2026-12-03T03:00:00Z");

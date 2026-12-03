@@ -91,12 +91,3 @@ verify_jwt = false
 enabled = false
 
 
-
-# Dedicated Auth project only. The function verifies exact production Vercel
-# OIDC and the linked legacy OAuth session itself before any membership read.
-# Release explicitly to the dedicated Auth project; never bulk-deploy it to
-# the shared control database.
-[functions.pandora-mcp-legacy-auth]
-verify_jwt = false
-enabled = false
-
