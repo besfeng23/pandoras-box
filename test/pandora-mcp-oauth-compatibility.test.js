@@ -258,7 +258,7 @@ test("capability fabric and Memory owner tools preserve read scopes and plan-onl
   assert.equal(initialized.statusCode, 200);
   assert.deepEqual(initialized.body.result.serverInfo, {
     name: "Pandora MCP",
-    version: "1.5.1-memory-workflow",
+    version: "1.5.2-memory-project-scopes",
   });
 
   const listed = await invoke(handler, {

@@ -4,8 +4,8 @@ This candidate continues the owner's approved Memory save, exact human review,
 recall and correction workflow. It is based on the actual deployed gateway
 commit `ac33f4b2b9d0ca222180f60b228654a79ea37ee2`, not the older `main`.
 GitHub resolves the previous canonical repository URL to `besfeng23/pandoras-box`,
-stable repository ID `1345495177`. Production provider readback on 2026-12-09
-still identifies deployment `dpl_DYttSYKdmN1apq6cMZbJzk6Zhj5g` at this base.
+stable repository ID `1345495177`. Initial production provider readback on
+2026-12-09 identified deployment `dpl_DYttSYKdmN1apq6cMZbJzk6Zhj5g` at this base.
 Preserve the already-deployed Auth repair in PR #1084 and its stacked history.
 
 ## Product contract
@@ -37,6 +37,25 @@ pending-review candidates and are inspected after capture. The first paragraph
 is self-contained for hosts that truncate metadata. Restricted consumer surfaces
 do not inherit unavailable Memory or approval instructions. Existing tool names,
 input schemas and explicit instruction overrides are preserved.
+
+Project selection is separate from tool selection. The Pandora Memory service
+and `pandoras-box-memory` repository use registered project key `memory`
+(`43f619bb-ecc2-4a9a-bd56-424325eb81ac`). MCPMaster/Gateway and the `pandoras-box`
+repository use `mcpmaster-pandoras-box`
+(`7c686cbd-d968-49d5-86cc-918f5e777bd2`). The request's namespace remains explicit.
+Other repository names must be resolved to their registered project scope using
+authoritative context before retrieval or capture. These mappings are guidance,
+not runtime aliases, query redirects or grants.
+
+A fresh-chat probe against deployed source `0f4b602` selected Pandora Connect
+automatically, but an explicit Memory repository question guessed project key
+`pandoras-box-memory` and received `project_not_allowed`. MCP metadata version
+`1.5.2-memory-project-scopes` repeats the known mapping within its self-contained
+first 512 characters and the recall/search/capture descriptions. After deployment
+and connection refresh, repeat that repository-specific read-only probe in a
+fresh chat to verify `projectKey=memory`; metadata regression tests alone do not
+prove model routing. Preserve the denied request as evidence, without widening
+project authorization or silently using the Gateway project.
 
 Refresh the existing primary ChatGPT connection after the new production source
 is verified. Installed action permissions alone do not refresh cached tools or
