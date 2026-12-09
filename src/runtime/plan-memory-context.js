@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PandoraPlanMemoryContextProvider = void 0;
+exports.registryBootstrapHighlight = registryBootstrapHighlight;
 exports.canonicalPlanMemoryContextJson = canonicalPlanMemoryContextJson;
 exports.hashPlanMemoryContextEnvelope = hashPlanMemoryContextEnvelope;
 exports.createUnavailablePlanMemoryContext = createUnavailablePlanMemoryContext;
@@ -18,6 +19,8 @@ const REGISTRY_CONTEXT_MAX_AGE_MS = 5 * 60 * 1000;
 const REGISTRY_CONTEXT_FUTURE_SKEW_MS = 30 * 1000;
 const REGISTRY_CONTEXT_MAX_BYTES = 12 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SHA256_PATTERN = /^[a-f0-9]{64}$/;
+const OWNER_REVIEW_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,160}$/;
 const SAFE_IDENTIFIER_KEYS = new Set([
     'owner',
     'org',
@@ -145,12 +148,15 @@ function registryPackJsonbText(value) {
     }
     throw new TypeError('Unsupported registry ContextPack value');
 }
-function registryBootstrapHighlight(search, input, projectKey, now, baseUrl) {
-    // An empty project may propose evidence for review. Registry metadata must
-    // never replace approved history for another operation, confer approval,
-    // or conceal actual retrieved Memory, constraints, conflicts or omissions.
-    if (input.tool !== 'memory.submitEvidenceCandidate'
-        || input.args?.namespace !== 'real_life'
+async function registryBootstrapHighlight(search, input, projectKey, now, baseUrl, memory) {
+    // A governed evidence proposal and an exact pending human owner review can
+    // bootstrap an otherwise ineligible Memory project. The owner-review path
+    // additionally requires an independently read persisted candidate receipt.
+    // Registry/context evidence never approves canon or grants human authority.
+    const isOwnerReview = input.tool === 'memory.reviewCandidate';
+    if (!isOwnerReview && input.tool !== 'memory.submitEvidenceCandidate')
+        return undefined;
+    if (input.args?.namespace !== 'real_life'
         || new URL(baseUrl).origin !== DEFAULT_MEMORY_ORIGIN)
         return undefined;
     const projectId = input.args?.projectId ?? input.args?.project_id;
@@ -175,10 +181,17 @@ function registryBootstrapHighlight(search, input, projectKey, now, baseUrl) {
         || pack.authorization?.environment !== 'production' || pack.authorization?.canRead !== true
         || !Array.isArray(pack.authorization?.allowedRecordTypes) || pack.authorization.allowedRecordTypes.length === 0
         || pack.degradation?.degraded !== false || pack.degradation?.legacyUnscopedPackUsed !== false
-        || pack.freshness?.latestCanonicalAt !== null
-        || ['canonicalMemory', 'negativeKnowledge', 'decisions', 'openLoops', 'conflicts']
+        || !Array.isArray(pack.canonicalMemory)
+        || !Number.isSafeInteger(pack.counts?.canonicalEligible)
+        || pack.counts.canonicalEligible < 0
+        || pack.counts.canonicalEligible !== pack.canonicalMemory.length
+        || (!isOwnerReview && (pack.freshness?.latestCanonicalAt !== null || pack.counts.canonicalEligible !== 0))
+        || (isOwnerReview && pack.counts.canonicalEligible === 0 && pack.freshness?.latestCanonicalAt !== null)
+        || (isOwnerReview && pack.counts.canonicalEligible > 0 && (typeof pack.freshness?.latestCanonicalAt !== 'string'
+            || !Number.isFinite(Date.parse(pack.freshness.latestCanonicalAt))))
+        || ['negativeKnowledge', 'decisions', 'openLoops', 'conflicts']
             .some((key) => !Array.isArray(pack[key]) || pack[key].length !== 0)
-        || ['canonicalEligible', 'negativeEligible', 'decisionEligible', 'openLoopEligible', 'conflictEligible']
+        || ['negativeEligible', 'decisionEligible', 'openLoopEligible', 'conflictEligible']
             .some((key) => pack.counts?.[key] !== 0)
         || ['omittedCanonical', 'omittedNegative', 'omittedDecisions', 'omittedOpenLoops', 'omittedConflicts']
             .some((key) => pack.degradation?.[key] !== 0)
@@ -207,9 +220,50 @@ function registryBootstrapHighlight(search, input, projectKey, now, baseUrl) {
         || Buffer.byteLength(registryPackJsonbText(pack), 'utf8') > REGISTRY_CONTEXT_MAX_BYTES
         || Buffer.byteLength(registryPackJsonbText({ ...unsignedPack, contextSha256 }), 'utf8') !== byteSize)
         return undefined;
-    // Preserve the v1 envelope and all actual collection counts. This is a
-    // labeled highlight of verified registry evidence, not a synthetic Memory
-    // item. The normal approval, can_propose and execution gates still apply.
+    if (isOwnerReview) {
+        const args = input.args;
+        if (!UUID_PATTERN.test(args.candidateId ?? '')
+            || !UUID_PATTERN.test(args.reviewItemId ?? '')
+            || !SHA256_PATTERN.test(args.expectedFingerprint ?? '')
+            || !SHA256_PATTERN.test(args.expectedSnapshotSha256 ?? '')
+            || args.expectedReviewVersion !== 0
+            || args.decision !== 'approve'
+            || !['fact', 'outcome'].includes(args.recordType)
+            || !pack.authorization.allowedRecordTypes.includes(args.recordType)
+            || !Number.isFinite(args.confidence) || args.confidence < 0 || args.confidence > 1
+            || typeof args.reason !== 'string' || args.reason.trim().length < 8 || args.reason.length > 2000
+            || typeof args.idempotencyKey !== 'string' || !OWNER_REVIEW_KEY_PATTERN.test(args.idempotencyKey))
+            return undefined;
+        // Independent, scoped, read-only persistence verification. No bearer
+        // for human approval is exposed to the plan provider: the owner review
+        // endpoint rechecks the human, exact snapshot hash/version and binding
+        // inside its transaction when the separately approved plan executes.
+        const receipt = await memory.inspect({
+            referenceKind: 'candidate',
+            namespace: 'real_life',
+            projectId, projectKey,
+            candidateId: args.candidateId,
+            expectedFingerprint: args.expectedFingerprint,
+        });
+        if (receipt.ok !== true || receipt.found !== true
+            || receipt.project_id !== projectId || receipt.project_key !== projectKey
+            || receipt.namespace !== 'real_life'
+            || receipt.candidate_id !== args.candidateId
+            || receipt.review_item_id !== args.reviewItemId
+            || receipt.fingerprint !== args.expectedFingerprint
+            || receipt.fingerprint_basis !== 'persisted_candidate_and_review'
+            || receipt.readback_verified !== true || receipt.content_visible !== true
+            || receipt.status !== 'pending_review' || receipt.candidate_status !== 'pending'
+            || receipt.persistence_verified !== false || receipt.canonical_memory_written !== false
+            || receipt.canonical_eligible !== false || receipt.canonical_state !== 'not_persisted'
+            || receipt.correction_of !== undefined
+            || receipt.correction_expected_content_hash !== undefined
+            || receipt.correction_expected_version !== undefined)
+            return undefined;
+        return `Scoped pending owner-review receipt: real_life/${projectKey} (${projectId}); candidate ${args.candidateId}; review ${args.reviewItemId}; persisted fingerprint ${receipt.fingerprint}; ContextPack v2 SHA256 ${contextSha256} at ${asOf}; eligible canon ${pack.counts.canonicalEligible}. This is verified read context, not canonical approval. Human owner, exact snapshot SHA/version, one-time execution and audit are independently required.`;
+    }
+    // An empty project may propose evidence. This is a labeled registry-only
+    // highlight, not a synthetic approved Memory item or authorization.
     return `Registry context only: real_life/${projectKey} (${projectId}); production read authorization as of ${asOf}; ContextPack v2 SHA256 ${contextSha256}. No approved Memory history returned. Evidence proposal only; approval remains required.`;
 }
 function emptyEnvelope(now, tool, identifiers, queryHash, failure) {
@@ -305,13 +359,15 @@ class PandoraPlanMemoryContextProvider {
             const hasContext = Object.values(counts).some((count) => count > 0)
                 || Object.values(highlights).some((items) => items.length > 0);
             const registryHighlight = !hasContext
-                ? registryBootstrapHighlight(search, input, projectKey, this.now(), this.baseUrl)
+                ? await registryBootstrapHighlight(search, input, projectKey, this.now(), this.baseUrl, memory)
                 : undefined;
             if (registryHighlight)
                 highlights.project.push(registryHighlight);
             const warnings = warningList(search.warnings);
             if (registryHighlight) {
-                warnings.unshift('registry_context_only_for_evidence_candidate; no approved history returned; approval and execution authorization remain required');
+                warnings.unshift(input.tool === 'memory.reviewCandidate'
+                    ? 'scoped_pending_owner_review_readback; no human decision or canonical authority implied'
+                    : 'registry_context_only_for_evidence_candidate; no approved history returned; approval and execution authorization remain required');
                 warnings.length = Math.min(warnings.length, MAX_WARNINGS);
             }
             const envelope = {
