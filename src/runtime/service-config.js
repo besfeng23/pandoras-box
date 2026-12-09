@@ -6,6 +6,7 @@ exports.buildProviderConnectionMetadata = buildProviderConnectionMetadata;
 exports.buildToolConfiguration = buildToolConfiguration;
 exports.buildPandoraMcpAuthConfiguration = buildPandoraMcpAuthConfiguration;
 exports.inspectToolConfiguration = inspectToolConfiguration;
+exports.resolveMemoryTimeoutMs = resolveMemoryTimeoutMs;
 const tool_catalog_js_1 = require("./tool-catalog.js");
 const github_control_resolver_js_1 = require("./github-control-resolver.js");
 const supabase_control_resolver_js_1 = require("./supabase-control-resolver.js");
@@ -108,10 +109,13 @@ function commaSeparatedEnvironment(name) {
         .filter(Boolean);
 }
 function boundedIntegerEnvironment(service, name, fallback, minimum, maximum) {
-    const raw = process.env[name]?.trim();
-    if (!raw)
+    return boundedIntegerValue(service, name, fallback, minimum, maximum, process.env[name]);
+}
+function boundedIntegerValue(service, name, fallback, minimum, maximum, rawValue) {
+    const raw = typeof rawValue === 'string' ? rawValue.trim() : rawValue;
+    if (raw === undefined || raw === '')
         return fallback;
-    if (!/^\d+$/.test(raw)) {
+    if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
         throw new MissingConfigurationError(service, [
             `${name} as an integer from ${minimum} to ${maximum}`,
         ]);
@@ -123,6 +127,11 @@ function boundedIntegerEnvironment(service, name, fallback, minimum, maximum) {
         ]);
     }
     return value;
+}
+// Resolve only the supplied setting; callers select the environment or an
+// injected timeout without reading credentials or duplicating the read policy.
+function resolveMemoryTimeoutMs(rawValue) {
+    return boundedIntegerValue('memory', 'PANDORA_MEMORY_TIMEOUT_MS', DEFAULT_MEMORY_TIMEOUT_MS, 250, 30000, rawValue);
 }
 function childDeletionCapabilityKeyring() {
     const raw = process.env[CHILD_DELETION_SIGNING_KEYS_ENV]?.trim();
@@ -479,7 +488,7 @@ function buildMemoryConfiguration(context) {
         allowedNamespaces: memoryNamespaces(),
         grantedScopes: memoryScopes(),
         allowMutations: memoryMutationsEnabled(),
-        timeoutMs: boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', DEFAULT_MEMORY_TIMEOUT_MS, 250, 30000),
+        timeoutMs: resolveMemoryTimeoutMs(process.env.PANDORA_MEMORY_TIMEOUT_MS),
         maxResponseBytes: boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_MAX_RESPONSE_BYTES', 500000, 1024, 2000000),
     };
 }
@@ -535,7 +544,7 @@ function inspectToolConfiguration(toolName) {
             memoryNamespaces();
             memoryScopes();
             memoryMutationsEnabled();
-            boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_TIMEOUT_MS', DEFAULT_MEMORY_TIMEOUT_MS, 250, 30000);
+            resolveMemoryTimeoutMs(process.env.PANDORA_MEMORY_TIMEOUT_MS);
             boundedIntegerEnvironment('memory', 'PANDORA_MEMORY_MAX_RESPONSE_BYTES', 500000, 1024, 2000000);
             if (process.env.VERCEL === '1' || process.env.VERCEL_ENV || process.env.VERCEL_OIDC_TOKEN) {
                 return { configured: true, missing: [] };

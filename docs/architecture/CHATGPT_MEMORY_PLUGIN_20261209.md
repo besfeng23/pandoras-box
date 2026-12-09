@@ -77,6 +77,23 @@ binding. Do not infer that binding from matching email addresses.
 
 ## Verification and current limits
 
+Automatic durable-plan context hydration shares the ordinary Memory read timeout
+policy: 20,000 milliseconds by default, with `PANDORA_MEMORY_TIMEOUT_MS` accepting
+only integer settings from 250 through 30,000 milliseconds. An absent or blank
+setting retains the default; malformed or out-of-range configuration fails
+closed. Explicit injected timeouts retain their existing precedence. The shared
+resolver parses only the supplied setting and does not fetch credentials.
+
+This removes the separate 8,000-millisecond plan-context budget. A production
+evidence-candidate plan failed to hydrate while the scoped Memory response
+completed near that earlier deadline; observed timing is consistent with budget
+exhaustion, but the exact transport abort was not persisted. Expired reads still
+produce unavailable context and block approval. Existing plan context remains
+immutable: retry the workflow with a new plan and fresh valid context, without
+changing the earlier plan, project identity, authorization or candidate state.
+Virtual-clock regressions cover the later valid response, overall deadline,
+configuration boundaries and explicit injection without real 20-second waits.
+
 Local positive/negative owner-session, transport, native PostgreSQL and provider
 response tests are distinct from hosted session verification. Type/build/test
 results and dependency scans must be attached to the final source tree. The

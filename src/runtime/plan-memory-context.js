@@ -7,6 +7,7 @@ exports.createUnavailablePlanMemoryContext = createUnavailablePlanMemoryContext;
 exports.shouldHydratePlanMemoryContext = shouldHydratePlanMemoryContext;
 const node_crypto_1 = require("node:crypto");
 const memory_js_1 = require("../tools/memory.js");
+const service_config_js_1 = require("./service-config.js");
 const DEFAULT_MEMORY_ORIGIN = 'https://pandorasbox-memory.vercel.app';
 const CONTEXT_SCHEMA_VERSION = '1.0.0';
 const MAX_IDENTIFIER_LENGTH = 240;
@@ -253,7 +254,7 @@ function createUnavailablePlanMemoryContext(input, error, now = new Date()) {
 class PandoraPlanMemoryContextProvider {
     constructor(options = {}) {
         this.baseUrl = options.baseUrl || process.env.PANDORA_MEMORY_BASE_URL || DEFAULT_MEMORY_ORIGIN;
-        this.timeoutMs = options.timeoutMs || 8000;
+        this.timeoutMs = options.timeoutMs || (0, service_config_js_1.resolveMemoryTimeoutMs)(process.env.PANDORA_MEMORY_TIMEOUT_MS);
         this.maxResponseBytes = options.maxResponseBytes || 500000;
         this.fetchFn = options.fetchFn;
         this.now = options.now || (() => new Date());
