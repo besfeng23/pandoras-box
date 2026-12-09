@@ -236,7 +236,7 @@ test("verified identity-only bearer and exact organization membership reach MCP 
 });
 
 
-test("capability fabric is exposed as three read-only Pandora MCP tools", async () => {
+test("capability fabric and Memory owner tools preserve read scopes and plan-only decisions", async () => {
   const accessToken = "capability-fabric-test-access-token";
   const handler = handlerWith({
     async authenticate() {
@@ -258,7 +258,7 @@ test("capability fabric is exposed as three read-only Pandora MCP tools", async 
   assert.equal(initialized.statusCode, 200);
   assert.deepEqual(initialized.body.result.serverInfo, {
     name: "Pandora MCP",
-    version: "1.5.0-capability-skills",
+    version: "1.5.1-memory-workflow",
   });
 
   const listed = await invoke(handler, {
@@ -268,7 +268,7 @@ test("capability fabric is exposed as three read-only Pandora MCP tools", async 
   });
   assert.equal(listed.statusCode, 200);
   const tools = listed.body.result.tools;
-  assert.equal(tools.length, 61);
+  assert.equal(tools.length, 65);
   assert.equal(JSON.stringify(tools).includes("ProjectOS"), false);
   for (const name of [
     "pandora_capability_catalog",
@@ -280,6 +280,52 @@ test("capability fabric is exposed as three read-only Pandora MCP tools", async 
   ]) {
     assert.equal(tools.filter((tool) => tool.name === name).length, 1, name);
   }
+
+  const memoryReadScopes = {
+    "memory.inspect": ["memory:read"],
+    "memory.reviewSnapshot": ["memory:read", "memory:write"],
+    "memory.reviewReceipt": ["memory:read"],
+  };
+  for (const name of Object.keys(memoryReadScopes)) {
+    const matches = tools.filter((tool) => tool.name === name);
+    assert.equal(matches.length, 1, name);
+    assert.match(matches[0].description, /\[Pandora risk: read\]$/);
+  }
+  assert.equal(tools.some((tool) => tool.name === "memory.reviewCandidate"), false);
+  const reviewPlans = tools.filter((tool) => tool.name === "pandora_plan_memory_reviewCandidate");
+  assert.equal(reviewPlans.length, 1);
+  assert.match(reviewPlans[0].description, /does not execute the operation until an authorized approval and execution call occur/);
+  assert.equal(reviewPlans[0].inputSchema.additionalProperties, false);
+  for (const field of ["expectedFingerprint", "expectedSnapshotSha256", "expectedReviewVersion", "decision", "idempotencyKey"]) {
+    assert.ok(reviewPlans[0].inputSchema.required.includes(field), field);
+  }
+
+  const providerCatalog = await invoke(handler, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}` },
+    body: {
+      jsonrpc: "2.0", id: 23, method: "tools/call",
+      params: { name: "pandora_tool_catalog", arguments: {} },
+    },
+  });
+  assert.equal(providerCatalog.statusCode, 200);
+  const providerTools = providerCatalog.body.result.structuredContent.tools;
+  for (const [name, requiredProviderScopes] of Object.entries(memoryReadScopes)) {
+    const entries = providerTools.filter((tool) => tool.name === name);
+    assert.equal(entries.length, 1, name);
+    const { description: _description, ...policy } = entries[0];
+    assert.deepEqual(policy, {
+      name, provider: "memory", risk: "read", mutation: false,
+      scope: "project", requiredProviderScopes,
+    });
+  }
+  const reviewEntries = providerTools.filter((tool) => tool.name === "memory.reviewCandidate");
+  assert.equal(reviewEntries.length, 1);
+  const { description: _reviewDescription, ...reviewPolicy } = reviewEntries[0];
+  assert.deepEqual(reviewPolicy, {
+    name: "memory.reviewCandidate", provider: "memory", risk: "write", mutation: true,
+    scope: "project", requiredProviderScopes: ["memory:read", "memory:write"],
+  });
 
   const catalog = await invoke(handler, {
     method: "POST",

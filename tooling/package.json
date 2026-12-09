@@ -6,9 +6,10 @@
     "node": ">=24.0.0 <25.0.0"
   },
   "scripts": {
-    "verify": "node scripts/verify-engineering-toolchain.mjs",
+    "verify": "node scripts/verify-engineering-toolchain.mjs && npm run test:dependencies",
+    "test:dependencies": "node --test test/dependency-compatibility.test.mjs",
     "mcp:inspect": "mcp-inspector --cli node ../src/mcp-stdio.js --method tools/list --format json",
-    "quality:biome": "biome lint scripts/verify-engineering-toolchain.mjs playwright.config.mjs test/e2e/toolchain-smoke.spec.mjs test/e2e/rpa-containment.spec.mjs",
+    "quality:biome": "biome lint scripts/verify-engineering-toolchain.mjs playwright.config.mjs test/dependency-compatibility.test.mjs test/e2e/toolchain-smoke.spec.mjs test/e2e/rpa-containment.spec.mjs",
     "playwright:install": "playwright install --with-deps chromium",
     "test:e2e:smoke": "playwright test test/e2e/toolchain-smoke.spec.mjs test/e2e/rpa-containment.spec.mjs --config playwright.config.mjs",
     "quality:dead-code": "knip --reporter compact",
@@ -27,11 +28,17 @@
   },
   "overrides": {
     "@modelcontextprotocol/sdk": "1.32.1",
-    "@modelcontextprotocol/client": "2.2.0",
-    "@modelcontextprotocol/core": "2.2.0",
-    "cross-spawn": "7.1.0",
+    "@modelcontextprotocol/client": "2.3.1",
+    "@modelcontextprotocol/core": "2.3.1",
+    "cross-spawn": "7.1.2",
+    "@hono/node-server": "2.1.6",
+    "hono": "4.13.16",
+    "fast-uri": "3.1.9",
+    "ws": "8.23.0",
     "ip-address": "10.7.2",
-    "tar": "7.5.22",
+    "@mapbox/node-pre-gyp": "https://codeload.github.com/mapbox/node-pre-gyp/tar.gz/be618942a55a7d053eb710a175799d6b8d9a883c",
+    "tar": "8.1.5",
+    "@vercel/nft": "1.11.22",
     "@vercel/backends": {
       "path-to-regexp": "8.4.2"
     },
@@ -39,9 +46,9 @@
       "path-to-regexp": "8.4.2"
     },
     "@vercel/fun": {
+      ".": "1.4.1",
       "@tootallnate/once": "2.0.1",
-      "path-to-regexp": "8.4.2",
-      "tar": "7.5.22"
+      "path-to-regexp": "8.4.2"
     },
     "@vercel/hono": {
       "path-to-regexp": "8.4.2"
@@ -52,7 +59,7 @@
     },
     "@vercel/python-analysis": {
       "js-yaml": "4.3.2",
-      "minimatch": "10.2.6",
+      "minimatch": "11.0.12",
       "smol-toml": "1.9.0"
     },
     "@vercel/remix-builder": {

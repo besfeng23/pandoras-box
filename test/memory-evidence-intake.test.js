@@ -60,6 +60,7 @@ function successBody(overrides = {}) {
     ok: true,
     candidate_id: "11111111-1111-4111-8111-111111111111",
     review_item_id: "22222222-2222-4222-8222-222222222222",
+    fingerprint: SHA256,
     status: "pending_review",
     idempotency_key: validArgs().idempotencyKey,
     namespace: "real_life",
@@ -115,7 +116,7 @@ test("submission is bounded, OIDC-authenticated, and remains pending review", as
     });
   });
 
-  assert.equal(observed.url, "https://pandorasbox-memory.vercel.app/api/projectos/memory/evidence-candidates");
+  assert.equal(observed.url, "https://pandorasbox-memory.vercel.app/api/pandora/memory/evidence-candidates");
   assert.equal(observed.init.method, "POST");
   assert.equal(observed.init.headers["x-pandora-vercel-oidc"], config.oidcToken);
   assert.equal(observed.body.proof_stage, "tested");

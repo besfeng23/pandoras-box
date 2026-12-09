@@ -492,7 +492,14 @@ async function buildToolConfiguration(toolName, context = {}) {
         return { github: await buildGitHubConfiguration(context) };
     }
     if (entry.handler === 'memory') {
-        return { memory: buildMemoryConfiguration(context) };
+        const memory = buildMemoryConfiguration(context);
+        if (['memory.reviewSnapshot', 'memory.reviewReceipt', 'memory.reviewCandidate'].includes(toolName)) {
+            // Only the authenticated MCP handler supplies this ephemeral bearer.
+            // The separate Auth verifier still independently validates it.
+            memory.ownerAuthorization = context.memoryOwnerAuthorization;
+            memory.ownerReviewTimeoutMs = 30000;
+        }
+        return { memory };
     }
     if (entry.handler === 'flutterflow') {
         return { flutterflow: buildFlutterFlowEnvironmentConfiguration() };
