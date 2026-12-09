@@ -80,11 +80,15 @@ reviewed but not exercised. CI bootstraps the pinned PostHog binary explicitly
 after the initial script-disabled tooling installation and uses the audited
 local Vercel CLI for exact-source production builds and deployments.
 
-Both versioned gateway configuration and the production project environment
-must include `memory:health,memory:read,memory:write,memory:evidence-candidate:submit`.
-Keep the canonical Memory origin, `real_life` routing and governed mutation
-setting. This capability convergence does not grant machine canonical approval
-or replace the owner's current session and scoped native binding.
+In this verified production path, `vercel.json.env` supplies the effective Memory
+scopes. Keep its versioned value at
+`memory:health,memory:read,memory:write,memory:evidence-candidate:submit`.
+Matching the project dashboard is optional drift cleanup, not an activation
+prerequisite. Preserve the canonical Memory origin, `real_life` routing, governed
+mutation setting and machine `can_approve=false`. Before claiming activation,
+prove candidate submission and a read-only `memory.reviewSnapshot` through the
+current authenticated owner on the final release. Scope configuration does not
+replace the scoped native owner binding or authorize canonical approval.
 
 Rollback restores the prior gateway and Memory deployments and disables the new
 owner entrypoint. Preserve any completed Memory receipts and correction history;
