@@ -232,9 +232,18 @@ async function executeTool(toolName, args, configuration) {
         if (!githubConfiguration || typeof githubConfiguration !== 'object') {
             throw new Error('GitHub configuration is missing');
         }
-        const typedConfiguration = githubConfiguration;
-        assertGitHubAccess(definition, args, typedConfiguration);
+        assertGitHubAccess(definition, args, githubConfiguration);
         (0, tool_manifest_js_1.assertHighImpactPolicy)(toolName, args);
+        let typedConfiguration = githubConfiguration;
+        if (resolvedConfiguration.resolveRepository && definition.manifest.scope === 'repository') {
+            if (typeof args.owner !== 'string' || typeof args.repo !== 'string'
+                || !/^[A-Za-z0-9_.-]+$/.test(args.owner) || !/^[A-Za-z0-9_.-]+$/.test(args.repo)) {
+                throw localPolicyDenial('GitHub repository identity is invalid');
+            }
+            const fullName = normalizedRepository(`${args.owner}/${args.repo}`);
+            typedConfiguration = await resolvedConfiguration.resolveRepository(toolName, fullName);
+            assertGitHubAccess(definition, args, typedConfiguration);
+        }
         const result = Object.prototype.hasOwnProperty.call(provider_api_js_1.githubProviderApiTools, toolName)
             ? await (0, provider_api_js_1.executeGitHubProviderApiTool)(toolName, args, typedConfiguration)
             : await (0, github_js_1.executeGitHubTool)(toolName, args, typedConfiguration);
