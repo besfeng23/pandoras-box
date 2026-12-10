@@ -119,6 +119,26 @@ test('a configuration cannot be reused to exchange a different tool scope', asyn
     assert.equal(f.exchanges.length + f.requests.length, 0);
 });
 
+test('only the original catalog can authorize a route, even after in-memory changes', async t => {
+    const f = fixture(t, { allowedRepositories: ['besfeng23/other'] });
+    const name = 'github.get-repository';
+    const config = await buildToolConfiguration(name, { vercelOidcToken: oidc });
+    config.github.allowedRepositories.push('besfeng23/Calibugan', 'besfeng23/unbound');
+    for (const repo of ['Calibugan', 'unbound']) {
+        await assert.rejects(executeTool(name, { ...target, repo }, config), /No authorized/);
+    }
+    assert.equal(f.exchanges.length + f.requests.length, 0);
+});
+
+test('a catalog route remains limited to the selected repository', async t => {
+    const f = fixture(t);
+    const name = 'github.get-repository';
+    const config = await buildToolConfiguration(name, { vercelOidcToken: oidc });
+    const selected = await config.resolveRepository(name, 'besfeng23/other');
+    assert.deepEqual(selected.allowedRepositories, ['besfeng23/other']);
+    assert.equal(f.exchanges.length + f.requests.length, 0);
+});
+
 test('malformed and missing repository identities fail before provider calls', async t => {
     const f = fixture(t);
     for (const args of [{ ...target, repo: 'Calibugan ' }, { owner: 'besfeng23' }]) {

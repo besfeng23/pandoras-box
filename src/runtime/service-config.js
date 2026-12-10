@@ -10,6 +10,7 @@ exports.resolveMemoryTimeoutMs = resolveMemoryTimeoutMs;
 const tool_catalog_js_1 = require("./tool-catalog.js");
 const github_control_resolver_js_1 = require("./github-control-resolver.js");
 const { GitHubConnectResolver } = require("./github-connect-resolver.js");
+const { repositoryRoutes } = require("./github-repository-routes.js");
 const supabase_control_resolver_js_1 = require("./supabase-control-resolver.js");
 const crypto_1 = require("node:crypto");
 /**
@@ -500,26 +501,32 @@ async function buildToolConfiguration(toolName, context = {}) {
     }
     if (entry.handler === 'github') {
         const github = await buildGitHubConfiguration(context);
-        if (process.env.VERCEL_ENV !== 'production' || github.id !== 'github-primary'
-            || entry.manifest.scope !== 'repository') {
+        if (process.env.VERCEL_ENV !== 'production' || entry.manifest.scope !== 'repository') {
             return { github };
         }
+        const routes = repositoryRoutes(github);
+        if (!routes) return { github };
         // Defer the exchange until the executor has checked the actual repository
         // and policy. A missing OIDC identity or refused exchange must fail closed.
         const oidc = context.vercelOidcToken || process.env.VERCEL_OIDC_TOKEN;
-        const repository = 'besfeng23/Calibugan';
         return {
             github,
             resolveRepository: async (requestedTool, fullName) => {
                 if (requestedTool !== toolName) {
                     throw new Error('GitHub repository configuration belongs to a different tool');
                 }
-                if (fullName !== repository.toLowerCase()) return github;
+                const route = routes.get(fullName);
+                if (route?.kind === 'catalog') {
+                    return { ...github, allowedRepositories: [route.repository] };
+                }
+                if (route?.kind !== 'installation' || route.accountId !== github.id) {
+                    throw new Error('No authorized GitHub repository route');
+                }
                 return new GitHubConnectResolver().resolve(oidc, {
-                    connectorUid: 'github/pandora',
-                    installationId: '173093145',
+                    connectorUid: route.connectorUid,
+                    installationId: route.installationId,
                     accountId: github.id,
-                    allowedRepositories: [repository],
+                    allowedRepositories: [route.repository],
                     allowMutations: github.allowMutations,
                     grantedScopes: github.grantedScopes,
                     requiredProviderScopes: entry.manifest.requiredProviderScopes,
