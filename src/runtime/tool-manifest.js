@@ -71,6 +71,10 @@ const entries = [
     manifest('flutterflow.inspect-readiness', 'flutterflow', 'read', false, 'project', ['projects:read', 'project_schema:read']),
     manifest('memory.health', 'memory', 'read', false, 'capability', ['memory:health']),
     manifest('memory.search', 'memory', 'read', false, 'capability', ['memory:read']),
+    manifest('memory.inspect', 'memory', 'read', false, 'project', ['memory:read']),
+    manifest('memory.reviewSnapshot', 'memory', 'read', false, 'project', ['memory:read', 'memory:write']),
+    manifest('memory.reviewReceipt', 'memory', 'read', false, 'project', ['memory:read']),
+    manifest('memory.reviewCandidate', 'memory', 'write', true, 'project', ['memory:read', 'memory:write']),
     manifest('memory.canonicalContext', 'memory', 'read', false, 'capability', ['memory:read']),
     manifest('memory.submitEvidenceCandidate', 'memory', 'write', true, 'project', ['memory:evidence-candidate:submit']),
 ];

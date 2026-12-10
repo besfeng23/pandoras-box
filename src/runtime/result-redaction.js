@@ -29,6 +29,32 @@ function redactString(value) {
     }
     return redacted;
 }
+function safeAuthorizationDiagnostic(key, value) {
+    const normalized = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+    if (normalized === 'authorization_effect') {
+        return value === 'none' || value === 'requires_exact_runtime_scope_validity_revocation_validation';
+    }
+    if (normalized === 'requires_runtime_authorization_validation') return value === true;
+    if (normalized !== 'authorization' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const baseKeys = ['principalKey', 'environment', 'canRead', 'allowedRecordTypes'];
+    const extendedKeys = ['allowedTypedClasses', 'retrievalDoesNotGrantExecutionAuthority'];
+    const keys = Object.keys(value);
+    if (!baseKeys.every((name) => keys.includes(name))
+        || keys.some((name) => !baseKeys.includes(name) && !extendedKeys.includes(name))
+        || value.canRead !== true
+        || typeof value.principalKey !== 'string' || value.principalKey.length < 1 || value.principalKey.length > 200
+        || typeof value.environment !== 'string' || value.environment.length < 1 || value.environment.length > 80
+        || !Array.isArray(value.allowedRecordTypes) || value.allowedRecordTypes.length > 100
+        || value.allowedRecordTypes.some((name) => typeof name !== 'string' || !/^[a-z][a-z0-9_]{0,79}$/.test(name))) return false;
+    if (extendedKeys.some((name) => keys.includes(name))) {
+        const types = new Set(['fact', 'pattern', 'policy', 'procedure', 'failure_lesson', 'outcome', 'provider_performance']);
+        if (!extendedKeys.every((name) => keys.includes(name))
+            || value.retrievalDoesNotGrantExecutionAuthority !== true
+            || !Array.isArray(value.allowedTypedClasses) || value.allowedTypedClasses.length > types.size
+            || value.allowedTypedClasses.some((name) => !types.has(name))) return false;
+    }
+    return true;
+}
 function redactInternal(value, depth, seen) {
     if (depth > MAX_DEPTH)
         return '[MAX_DEPTH_REACHED]';
@@ -44,7 +70,7 @@ function redactInternal(value, depth, seen) {
     }
     const output = {};
     for (const [key, nested] of Object.entries(value)) {
-        output[key] = sensitiveKey(key)
+        output[key] = sensitiveKey(key) && !safeAuthorizationDiagnostic(key, nested)
             ? REDACTED
             : redactInternal(nested, depth + 1, seen);
     }

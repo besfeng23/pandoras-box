@@ -38,6 +38,10 @@ function normalizeRecord(raw) {
         approved,
         trust: classifyCanonStatus(canonStatus, approved),
         memoryType: raw.memory_type ?? null,
+        recordType: raw.record_type ?? null,
+        authorityKind: raw.authority_kind ?? null,
+        authorityRef: raw.authority_ref ?? null,
+        authorizationEffect: raw.authorization_effect ?? null,
         strength: raw.strength ?? null,
         confidence: raw.confidence ?? null,
         provenance: isRecord(raw.provenance) ? raw.provenance : null,
@@ -142,10 +146,22 @@ function evaluateCanonicalContext(response, options = {}) {
     const degradedReasons = [];
     const warnings = [...(response.warnings ?? [])];
     const rawRecords = response.canonical_records;
+    // These values have already passed the bounded Memory response schema.
+    // Keep the server's diagnostic names and original pack hashes intact across
+    // the canonical-context wrapper; do not turn retrieval into authorization.
+    const diagnosticKeys = [
+        'namespace', 'project_id', 'project_key', 'current_task', 'intent', 'action_mode',
+        'consequential', 'required_capabilities', 'allowed_typed_classes',
+        'retrieval_does_not_grant_authority', 'policy_memory', 'advisory_memory', 'task_context',
+        'latest_context_pack', 'context_pack_freshness', 'context_pack_degraded', 'context_pack_has_conflicts',
+        'retrieval_query_plan', 'retrieval_diagnostics', 'retrieval_telemetry', 'retrieval_reasoning_summary',
+    ];
+    const diagnostics = Object.fromEntries(diagnosticKeys.filter(key => Object.hasOwn(response, key)).map(key => [key, response[key]]));
     // An older Memory deployment omits approval state entirely. Without it we
     // cannot tell canon from draft, so we refuse rather than guess.
     if (rawRecords === undefined) {
         return {
+            ...diagnostics,
             canonical: [],
             proposed: [],
             conflicts: [],
@@ -188,8 +204,18 @@ function evaluateCanonicalContext(response, options = {}) {
     if (conflicts.length > 0) {
         degradedReasons.push(`${conflicts.length} unresolved conflict(s) between approved records must be resolved by a reviewer.`);
     }
+    if (response.context_pack_degraded === true || response.latest_context_pack?.degradation?.degraded === true) {
+        degradedReasons.push('The server-reported project context pack is degraded.');
+    }
+    if (response.context_pack_has_conflicts === true || response.latest_context_pack?.conflicts?.length > 0) {
+        degradedReasons.push('The server-reported project context pack contains unresolved conflicts.');
+    }
+    if (response.task_context?.degradation?.degraded === true) {
+        degradedReasons.push('The server-reported task context was reduced by its bounded retrieval budget.');
+    }
     const degraded = degradedReasons.length > 0;
     return {
+        ...diagnostics,
         // Fail closed: withhold every record while degraded rather than exposing a
         // partially trustworthy set a caller might act on.
         canonical: degraded ? [] : approved,

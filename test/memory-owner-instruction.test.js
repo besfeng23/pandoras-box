@@ -34,6 +34,7 @@ function receipt(input, overrides = {}) {
     ok: true,
     candidate_id: "11111111-1111-4111-8111-111111111111",
     review_item_id: "22222222-2222-4222-8222-222222222222",
+    fingerprint: "a".repeat(64),
     namespace: input.namespace,
     project_id: "7c686cbd-d968-49d5-86cc-918f5e777bd2",
     project_key: input.projectKey,

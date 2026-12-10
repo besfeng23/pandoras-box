@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EvidenceCandidateArgsSchema = void 0;
 exports.submitEvidenceCandidate = submitEvidenceCandidate;
+exports.privacyTextReason = privacyTextReason;
 
 const { randomUUID } = require("node:crypto");
 const { z } = require("zod");
@@ -30,6 +31,8 @@ const SAFE_BACKEND_FAILURES = new Map([
   ["namespace_not_allowed", { httpStatuses: [403], validationCategory: "namespace_authorization", retryable: false }],
   ["scope_not_allowed", { httpStatuses: [403], validationCategory: "scope_authorization", retryable: false }],
   ["project_not_allowed", { httpStatuses: [403], validationCategory: "project_authorization", retryable: false }],
+  ["correction_precondition_invalid", { httpStatuses: [400], validationCategory: "correction_precondition", retryable: false }],
+  ["correction_target_precondition_failed", { httpStatuses: [409], validationCategory: "correction_precondition", retryable: false }],
   [IDEMPOTENCY_CONFLICT_CODE, { httpStatuses: [409], validationCategory: "idempotency", retryable: false }],
 ]);
 
@@ -174,6 +177,7 @@ const EvidenceCandidateSuccessResponseSchema = z.object({
   ok: z.literal(true),
   candidate_id: z.string().regex(CANONICAL_PROJECT_ID_PATTERN),
   review_item_id: z.string().regex(CANONICAL_PROJECT_ID_PATTERN),
+  fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   status: z.literal("pending_review"),
   idempotency_key: z.string().trim().regex(/^[A-Za-z0-9._:-]{16,160}$/),
   namespace: NamespaceSchema,
@@ -185,6 +189,9 @@ const EvidenceCandidateSuccessResponseSchema = z.object({
   created_at: z.string().datetime({ offset: true }).nullable(),
   canonical_memory_written: z.literal(false),
   privacy_policy: z.literal("metadata_only_v1"),
+  correction_of: z.string().regex(CANONICAL_PROJECT_ID_PATTERN).optional(),
+  correction_expected_content_hash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  correction_expected_version: z.number().int().min(1).max(2147483647).optional(),
 }).strict();
 
 const EvidenceRefSchema = z.object({
@@ -230,7 +237,14 @@ exports.EvidenceCandidateArgsSchema = z.preprocess(normalizeDocumentedInstructio
   evidenceRefs: z.array(EvidenceRefSchema).min(1).max(20),
   provenance: ProvenanceSchema,
   idempotencyKey: z.string().trim().regex(/^[A-Za-z0-9._:-]{16,160}$/),
+  correctionOf: z.string().uuid().transform(value => value.toLowerCase()).optional(),
+  correctionExpectedContentHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  correctionExpectedVersion: z.number().int().min(1).max(2147483647).optional(),
 }).strict().superRefine((value, ctx) => {
+  const correction = [value.correctionOf, value.correctionExpectedContentHash, value.correctionExpectedVersion];
+  if (correction.some(part => part !== undefined) && correction.some(part => part === undefined)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "All correction target preconditions are required together" });
+  }
   if (!value.projectId && !value.projectKey) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "projectId or projectKey is required" });
   }
@@ -369,6 +383,9 @@ function sensitiveReason(value) {
       }
     }
     if (typeof entry === "string") {
+      // This field has already passed the closed UUID schema. A numeric UUID
+      // must not be mistaken for a phone number; free text stays fully scanned.
+      if (key === "correctionOf" && CANONICAL_PROJECT_ID_PATTERN.test(entry)) return null;
       return privacyTextReason(entry);
     }
     if (Array.isArray(entry)) {
@@ -434,6 +451,9 @@ function parseBoundSuccessResponse(status, body, input) {
     value.namespace !== input.namespace ||
     value.proof_stage !== input.proofStage ||
     value.evidence_kind !== input.evidenceKind ||
+    value.correction_of !== input.correctionOf ||
+    value.correction_expected_content_hash !== input.correctionExpectedContentHash ||
+    value.correction_expected_version !== input.correctionExpectedVersion ||
     (input.projectId && value.project_id !== input.projectId) ||
     (input.projectKey && value.project_key !== input.projectKey)
   ) {
@@ -544,6 +564,9 @@ async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis
   if (!configuration?.grantedScopes?.includes("memory:write")) {
     throw new Error("Pandora Memory write scope is not granted");
   }
+  if (input.correctionOf && !configuration?.grantedScopes?.includes("memory:read")) {
+    throw new Error("Pandora Memory correction proposals also require read scope");
+  }
   const reason = sensitiveReason(input);
   if (reason) {
     throw new Error(`Pandora Memory candidate rejected: ${reason}`);
@@ -579,12 +602,17 @@ async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis
     evidence_refs: input.evidenceRefs,
     provenance: input.provenance,
     idempotency_key: input.idempotencyKey,
+    ...(input.correctionOf ? {
+      correction_of: input.correctionOf,
+      correction_expected_content_hash: input.correctionExpectedContentHash,
+      correction_expected_version: input.correctionExpectedVersion,
+    } : {}),
   };
 
   try {
     let response;
     try {
-      response = await fetchFn(`${origin}/api/projectos/memory/evidence-candidates`, {
+      response = await fetchFn(`${origin}/api/pandora/memory/evidence-candidates`, {
         method: "POST",
         redirect: "error",
         cache: "no-store",
@@ -680,6 +708,11 @@ async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis
       ok: true,
       candidateId: success.candidate_id,
       reviewItemId: success.review_item_id,
+      fingerprint: success.fingerprint,
+      // A write acknowledgement is not an independent read of the current
+      // review state. Replay may refer to an already-reviewed candidate.
+      readbackVerified: false,
+      statusSource: "submission_acknowledgement",
       status: success.status,
       deduplicated: success.deduplicated,
       idempotencyKey: success.idempotency_key,
@@ -692,6 +725,11 @@ async function submitEvidenceCandidate(args, configuration, fetchFn = globalThis
       privacyPolicy: success.privacy_policy,
       privacyScanVersion: EVIDENCE_PRIVACY_SCAN_VERSION,
       canonicalPromoted: success.canonical_memory_written,
+      ...(success.correction_of ? {
+        correctionOf: success.correction_of,
+        correctionExpectedContentHash: success.correction_expected_content_hash,
+        correctionExpectedVersion: success.correction_expected_version,
+      } : {}),
     };
   } finally {
     clearTimeout(timeout);

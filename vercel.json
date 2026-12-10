@@ -7,7 +7,7 @@
   "framework": "express",
   "env": {
     "PANDORA_MEMORY_BASE_URL": "https://pandorasbox-memory.vercel.app",
-    "PANDORA_MEMORY_GRANTED_SCOPES": "memory:health,memory:read,memory:evidence-candidate:submit",
+    "PANDORA_MEMORY_GRANTED_SCOPES": "memory:health,memory:read,memory:write,memory:evidence-candidate:submit",
     "PANDORA_MEMORY_ALLOW_MUTATIONS": "true",
     "PANDORA_MCP_RESOURCE_ORIGIN": "https://mcpmaster.vercel.app",
     "MCPMASTER_GITHUB_ACCOUNT_ID": "github-primary",

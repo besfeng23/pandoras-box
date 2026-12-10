@@ -116,6 +116,7 @@ jobs:
 
   plat_engineering_project-tools:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -137,6 +138,10 @@ jobs:
 
       - name: Install pinned engineering tools
         run: npm ci --prefix tooling --ignore-scripts --no-audit --no-fund
+
+      - name: Bootstrap the pinned PostHog CLI binary
+        timeout-minutes: 5
+        run: npm --prefix tooling rebuild @posthog/cli --foreground-scripts
 
       - name: Verify project and provider CLIs
         run: npm run tooling:verify
@@ -172,6 +177,7 @@ jobs:
 
   plat_engineering_workflow-lint:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -205,6 +211,7 @@ jobs:
 
   plat_engineering_secret-scan:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -226,6 +233,7 @@ jobs:
 
   plat_engineering_vulnerability-scan:
     permissions:
+      contents: read
       pull-requests: read
     needs: detect_scopes
     if: ${{ needs.detect_scopes.outputs.engineering_toolchain == 'true' }}
@@ -607,6 +615,15 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install pinned release tooling
+        run: npm ci --prefix tooling --ignore-scripts --no-audit --no-fund
+
+      - name: Audit pinned release tooling
+        run: npm run tooling:audit
+
+      - name: Verify release archive and tracing compatibility
+        run: npm --prefix tooling run test:dependencies
+
       - name: Pull production project configuration
         shell: bash
         run: |
@@ -614,7 +631,7 @@ jobs:
           test -n "$VERCEL_TOKEN"
           mkdir -p .vercel
           printf '{"orgId":"%s","projectId":"%s"}\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" > .vercel/project.json
-          npx --yes vercel@59.10.0 pull \
+          ./tooling/node_modules/.bin/vercel pull \
             --yes \
             --environment=production \
             --token="$VERCEL_TOKEN"
@@ -623,7 +640,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes vercel@59.10.0 build \
+          ./tooling/node_modules/.bin/vercel build \
             --prod \
             --token="$VERCEL_TOKEN"
           test -f .vercel/output/config.json
@@ -634,7 +651,7 @@ jobs:
         run: |
           set -euo pipefail
           output="$(
-            npx --yes vercel@59.10.0 deploy \
+            ./tooling/node_modules/.bin/vercel deploy \
               --prebuilt \
               --prod \
               --yes \

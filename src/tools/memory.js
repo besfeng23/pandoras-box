@@ -6,6 +6,7 @@ const zod_1 = require("zod");
 const memory_response_1 = require("./memory-response");
 const memory_governance_1 = require("./memory-governance");
 const memory_evidence_intake_1 = require("./memory-evidence-intake");
+const memory_owner_review_1 = require("./memory-owner-review");
 // Leave headroom beyond the Memory proxy's 15-second request deadline.
 const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_MAX_RESPONSE_BYTES = 500000;
@@ -15,6 +16,14 @@ const SAFE_READ_BACKOFF_MS = [125, 350];
 const MAX_RETRY_AFTER_MS = 2_000;
 const NamespaceSchema = zod_1.z.enum(['real_life', 'au']);
 const ProjectKeySchema = zod_1.z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/);
+const UuidSchema = zod_1.z.string().uuid().transform(value => value.toLowerCase());
+const FingerprintSchema = zod_1.z.string().regex(/^[a-f0-9]{64}$/);
+const TaskContextFields = {
+    intent: zod_1.z.enum(['communication', 'research', 'coding_building', 'files', 'device_operations', 'business', 'travel', 'scheduling', 'future_capability', 'general_assistance']).optional(),
+    actionMode: zod_1.z.enum(['no_action', 'read_only', 'state_change']).optional(),
+    consequential: zod_1.z.boolean().optional(),
+    requiredCapabilities: zod_1.z.array(zod_1.z.string().max(96).regex(/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/)).max(16).optional(),
+};
 const RuntimeConfigurationSchema = zod_1.z.object({
     baseUrl: zod_1.z.string().min(1),
     oidcToken: zod_1.z.string().min(64),
@@ -34,7 +43,8 @@ const SearchArgsSchema = zod_1.z.object({
     includeRecent: zod_1.z.boolean().default(true),
     includeOpenLoops: zod_1.z.boolean().default(true),
     includeProposed: zod_1.z.boolean().default(false),
-});
+    ...TaskContextFields,
+}).strict();
 const CanonicalContextArgsSchema = zod_1.z.object({
     namespace: NamespaceSchema.default('real_life'),
     projectKey: ProjectKeySchema.default('mcpmaster-pandoras-box'),
@@ -45,7 +55,27 @@ const CanonicalContextArgsSchema = zod_1.z.object({
     maxAgeMs: zod_1.z.number().int().min(60000).default(DEFAULT_CANONICAL_MAX_AGE_MS),
     /** Include unreviewed drafts in the response for reviewer inspection. */
     includeProposed: zod_1.z.boolean().default(false),
-});
+    ...TaskContextFields,
+}).strict();
+const InspectionScopeFields = {
+    namespace: NamespaceSchema,
+    projectId: UuidSchema.optional(),
+    projectKey: ProjectKeySchema.optional(),
+};
+const InspectArgsSchema = zod_1.z.discriminatedUnion('referenceKind', [
+    zod_1.z.object({
+        ...InspectionScopeFields,
+        referenceKind: zod_1.z.literal('candidate'),
+        candidateId: UuidSchema,
+        expectedFingerprint: FingerprintSchema.optional(),
+    }).strict(),
+    zod_1.z.object({
+        ...InspectionScopeFields,
+        referenceKind: zod_1.z.literal('record'),
+        recordId: UuidSchema,
+        expectedContentHash: FingerprintSchema.optional(),
+    }).strict(),
+]).refine(value => value.projectId || value.projectKey, { message: 'projectId or projectKey is required' });
 function normalizeHttpsOrigin(value) {
     let url;
     try {
@@ -195,6 +225,10 @@ class PandoraMemoryMCPServer {
         };
     }
     async search(input) {
+        input = SearchArgsSchema.parse(input);
+        if (!this.config.grantedScopes.includes('memory:read')) {
+            throw new PandoraMemoryError('Pandora Memory read scope is not granted', 403, 'scope_not_allowed');
+        }
         if (!this.config.allowedNamespaces.includes(input.namespace)) {
             throw new PandoraMemoryError(`Pandora Memory namespace is not allowed: ${input.namespace}`, 403, 'namespace_not_allowed');
         }
@@ -209,12 +243,49 @@ class PandoraMemoryMCPServer {
             include_recent: input.includeRecent,
             include_open_loops: input.includeOpenLoops,
             include_proposed: input.includeProposed,
+            intent: input.intent,
+            action_mode: input.actionMode,
+            consequential: input.consequential,
+            required_capabilities: input.requiredCapabilities,
         }));
+        if ((result.namespace !== undefined && result.namespace !== input.namespace) ||
+            (result.project_key !== undefined && result.project_key !== input.projectKey)) {
+            throw new PandoraMemoryError('Pandora Memory response does not match the requested scope', 502, 'response_scope_mismatch');
+        }
         if (input.includeProposed && result.proposed_records.length > 0 &&
             (result.namespace !== input.namespace || result.project_key !== input.projectKey)) {
             throw new PandoraMemoryError('Pandora Memory proposed records do not match the requested scope', 502, 'response_scope_mismatch');
         }
         return input.includeProposed ? result : { ...result, proposed_records: [] };
+    }
+    async inspect(input) {
+        const parsed = InspectArgsSchema.safeParse(input);
+        if (!parsed.success) {
+            throw new PandoraMemoryError('Pandora Memory inspection requires one exact scoped candidate or record reference', 400, 'inspection_input_invalid');
+        }
+        input = parsed.data;
+        if (!this.config.grantedScopes.includes('memory:read')) {
+            throw new PandoraMemoryError('Pandora Memory read scope is not granted', 403, 'scope_not_allowed');
+        }
+        if (!this.config.allowedNamespaces.includes(input.namespace)) {
+            throw new PandoraMemoryError('Pandora Memory namespace is not allowed', 403, 'namespace_not_allowed');
+        }
+        const raw = await this.request('/api/pandora/memory/inspect', 'POST', {
+            reference_kind: input.referenceKind,
+            namespace: input.namespace,
+            project_id: input.projectId,
+            project_key: input.projectKey,
+            ...(input.referenceKind === 'candidate'
+                ? { candidate_id: input.candidateId, expected_fingerprint: input.expectedFingerprint }
+                : { record_id: input.recordId, expected_content_hash: input.expectedContentHash }),
+        });
+        try {
+            return (0, memory_response_1.sanitizeMemoryInspectionResponse)(raw, input);
+        }
+        catch {
+            // Do not echo untrusted provider values or arbitrary schema errors.
+            throw new PandoraMemoryError('Pandora Memory inspection response did not match the requested identity and contract', 502, 'inspection_response_invalid');
+        }
     }
     /**
      * Recover governed project context in one operation.
@@ -225,6 +296,7 @@ class PandoraMemoryMCPServer {
      * to GitHub and Supabase instead of executing on weak memory.
      */
     async canonicalContext(input) {
+        input = CanonicalContextArgsSchema.parse(input);
         const search = await this.search(SearchArgsSchema.parse({
             namespace: input.namespace,
             projectKey: input.projectKey,
@@ -232,6 +304,10 @@ class PandoraMemoryMCPServer {
             currentTask: input.currentTask,
             maxItems: input.maxItems,
             includeProposed: input.includeProposed,
+            intent: input.intent,
+            actionMode: input.actionMode,
+            consequential: input.consequential,
+            requiredCapabilities: input.requiredCapabilities,
         }));
         const context = (0, memory_governance_1.evaluateCanonicalContext)(search, {
             maxAgeMs: input.maxAgeMs,
@@ -240,7 +316,7 @@ class PandoraMemoryMCPServer {
         return input.includeProposed ? context : { ...context, proposed: [] };
     }
     async request(path, method, body) {
-        // This transport is used only by health/search reads. Evidence-candidate
+        // This transport is used only by health/search/inspection reads. Evidence-candidate
         // mutations use the separate intake adapter and are never blind-retried.
         const deadline = Date.now() + this.config.timeoutMs;
         let lastFailure = null;
@@ -290,7 +366,7 @@ class PandoraMemoryMCPServer {
                     throw error;
                 const failure = error instanceof Error && error.name === 'AbortError'
                     ? new PandoraMemoryError('Pandora Memory request timed out')
-                    : new PandoraMemoryError(`Pandora Memory request failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+                    : new PandoraMemoryError('Pandora Memory request failed', undefined, 'provider_transport_error');
                 lastFailure = failure;
                 if (attempt >= SAFE_READ_MAX_ATTEMPTS)
                     throw failure;
@@ -307,7 +383,22 @@ class PandoraMemoryMCPServer {
     }
 }
 exports.PandoraMemoryMCPServer = PandoraMemoryMCPServer;
+const TaskContextParameters = {
+    intent: {
+        type: 'string',
+        enum: ['communication', 'research', 'coding_building', 'files', 'device_operations', 'business', 'travel', 'scheduling', 'future_capability', 'general_assistance'],
+        description: 'Task domain for retrieval within the existing project grant; does not enable capabilities',
+    },
+    actionMode: { type: 'string', enum: ['no_action', 'read_only', 'state_change'], description: 'Intended task mode for retrieval relevance. This is not execution approval' },
+    consequential: { type: 'boolean', description: 'Whether the intended task is consequential; retrieves relevant lessons and policies without granting authority' },
+    requiredCapabilities: {
+        type: 'array', maxItems: 16,
+        items: { type: 'string', maxLength: 96, pattern: '^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$' },
+        description: 'Capability names relevant to the task, such as github.read. Existing project grants still control retrieval',
+    },
+};
 exports.memoryTools = {
+    ...memory_owner_review_1.ownerReviewTools,
     'memory.health': {
         description: 'Verify the OIDC-authenticated Pandora connection to Pandora Memory without exposing credentials or database access',
         parameters: {
@@ -316,7 +407,7 @@ exports.memoryTools = {
         },
     },
     'memory.search': {
-        description: 'Retrieve namespace-isolated context from Pandora Memory through the allowlisted Pandora workload identity. Defaults namespace to real_life and projectKey to mcpmaster-pandoras-box when omitted',
+        description: 'Retrieve approved, project-scoped Memory with provenance, freshness and retrieval diagnostics. Current retrieval is lexical; semantic_matches is a legacy alias, not proof of embedding search. Defaults namespace to real_life and projectKey to mcpmaster-pandoras-box. Set projectKey explicitly for other projects. Retrieved policies require current runtime authorization; proposed records are separate and advisory',
         parameters: {
             type: 'object',
             properties: {
@@ -350,17 +441,42 @@ exports.memoryTools = {
                     maximum: 50,
                     default: 12,
                 },
-                includeSemantic: { type: 'boolean', default: true },
-                includeProfiles: { type: 'boolean', default: true },
-                includeRecent: { type: 'boolean', default: true },
-                includeOpenLoops: { type: 'boolean', default: true },
+                includeSemantic: { type: 'boolean', default: true, description: 'Include the semantic_matches compatibility alias of returned records; does not enable embedding search' },
+                includeProfiles: { type: 'boolean', default: true, description: 'Legacy profile option; the exact-project native runtime reports this as unsupported when requested' },
+                includeRecent: { type: 'boolean', default: true, description: 'Legacy recent-event option; the exact-project native runtime reports this as unsupported when requested' },
+                includeOpenLoops: { type: 'boolean', default: true, description: 'Include top-level bounded open loops; does not alter the original context pack' },
                 includeProposed: { type: 'boolean', default: false, description: 'Retrieve pending review candidates separately from approved memory; never treats them as canonical' },
+                ...TaskContextParameters,
             },
             required: ['query'],
+            additionalProperties: false,
+        },
+    },
+    'memory.inspect': {
+        description: 'Read one exact candidate receipt or current approved record in an explicit project and namespace. For a saved proposal, use candidateId and expectedFingerprint from its acknowledgement to verify persisted review status and any approved record linkage. For a canonical record, use recordId to read bounded content, hash and lifecycle version before proposing a correction. A missing or inaccessible reference returns found:false; do not infer deletion. This tool never approves, edits, follows successors, or reads history',
+        parameters: {
+            type: 'object',
+            properties: {
+                referenceKind: { type: 'string', enum: ['candidate', 'record'] },
+                namespace: { type: 'string', enum: ['real_life', 'au'] },
+                projectId: { type: 'string', format: 'uuid' },
+                projectKey: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{1,95}$' },
+                candidateId: { type: 'string', format: 'uuid', description: 'Exact candidate ID from a save acknowledgement; only for referenceKind candidate' },
+                expectedFingerprint: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'Persisted fingerprint from that acknowledgement; only for a candidate' },
+                recordId: { type: 'string', format: 'uuid', description: 'Exact approved record ID; only for referenceKind record' },
+                expectedContentHash: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'Optional previously observed record content hash; mismatch is a conflict' },
+            },
+            required: ['referenceKind', 'namespace'],
+            anyOf: [{ required: ['projectId'] }, { required: ['projectKey'] }],
+            oneOf: [
+                { properties: { referenceKind: { const: 'candidate' } }, required: ['candidateId'], not: { anyOf: [{ required: ['recordId'] }, { required: ['expectedContentHash'] }] } },
+                { properties: { referenceKind: { const: 'record' } }, required: ['recordId'], not: { anyOf: [{ required: ['candidateId'] }, { required: ['expectedFingerprint'] }] } },
+            ],
+            additionalProperties: false,
         },
     },
     'memory.submitEvidenceCandidate': {
-        description: 'Submit a sanitized, project-scoped evidence candidate to Pandora Memory for human review. This never promotes canonical Memory automatically',
+        description: 'Submit a sanitized, project-scoped candidate for human review through a durable approved plan. The acknowledgement supplies exact candidate/review IDs and a persisted fingerprint; follow with memory.inspect to verify its current review state. A correction proposal requires the current record ID, content hash and lifecycle version from memory.inspect. Submission never promotes canonical Memory or changes its correction target',
         parameters: {
             type: 'object',
             properties: {
@@ -402,6 +518,9 @@ exports.memoryTools = {
                     required: ['source_type', 'source_locator', 'observed_at'],
                 },
                 idempotencyKey: { type: 'string' },
+                correctionOf: { type: 'string', format: 'uuid', description: 'Current approved record to correct; all three correction fields are required together' },
+                correctionExpectedContentHash: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+                correctionExpectedVersion: { type: 'integer', minimum: 1, maximum: 2147483647 },
             },
             required: ['namespace', 'title', 'summary', 'proofStage', 'evidenceKind', 'claim', 'evidenceRefs', 'provenance', 'idempotencyKey'],
             additionalProperties: false,
@@ -448,8 +567,10 @@ exports.memoryTools = {
                     default: false,
                     description: 'Disclose unreviewed drafts for reviewer inspection. Drafts are never canonical',
                 },
+                ...TaskContextParameters,
             },
             required: ['query'],
+            additionalProperties: false,
         },
     },
 };
@@ -460,6 +581,12 @@ async function executeMemoryTool(tool, args, configuration, fetchFn) {
             return memory.health();
         case 'memory.search':
             return memory.search(SearchArgsSchema.parse(args));
+        case 'memory.inspect':
+            return memory.inspect(args);
+        case 'memory.reviewSnapshot':
+        case 'memory.reviewReceipt':
+        case 'memory.reviewCandidate':
+            return (0, memory_owner_review_1.executeOwnerReviewTool)(tool, args, configuration, fetchFn);
         case 'memory.submitEvidenceCandidate':
             return (0, memory_evidence_intake_1.submitEvidenceCandidate)(args, configuration, fetchFn);
         case 'memory.canonicalContext':

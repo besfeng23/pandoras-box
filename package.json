@@ -35,7 +35,7 @@
         "start:meta-remote": "node apps/meta-business-mcp/dist/remote-server.js",
         "meta:staging:smoke": "npm run build:meta && node apps/meta-business-mcp/dist/staging-cli.js smoke",
         "test:pandora-tools": "node --test packages/pandora-tools/test/*.test.js",
-        "check:supabase:types": "npx --yes deno-bin@2.2.7 check --node-modules-dir=none --frozen supabase/functions/pandora-owner-api/index.ts supabase/functions/pandora-coordinator-gate/index.ts supabase/functions/pandora-intelligence-chat/index.ts supabase/functions/pandora-intelligence-review-attestation/index.ts supabase/functions/pandora-project-runtime/index.ts supabase/functions/pandora-vercel-runtime-webhook/index.ts supabase/functions/pandora-source-convergence-worker/index.ts supabase/functions/pandora-project-source-generator/index.ts supabase/functions/pandora-project-spec-compiler/index.ts supabase/functions/pandora-user-admin/index.ts supabase/functions/pandora-worker-dispatch/index.ts supabase/functions/pandora-reviewer-attestation/index.ts supabase/functions/pandora-release-review-attestation/index.ts supabase/functions/pandora-release-owner-authorization/index.ts supabase/functions/pandora-physical-android-attestation/index.ts supabase/functions/mcpmaster-supabase-control/index.ts supabase/functions/pandora-meta-oauth/index.ts supabase/functions/pandora-google-workspace-oauth/index.ts supabase/functions/pandora-connections-broker/index.ts",
+        "check:supabase:types": "npx --yes deno-bin@2.2.7 check --node-modules-dir=none --frozen supabase/functions/pandora-owner-api/index.ts supabase/functions/pandora-coordinator-gate/index.ts supabase/functions/pandora-intelligence-chat/index.ts supabase/functions/pandora-intelligence-review-attestation/index.ts supabase/functions/pandora-project-runtime/index.ts supabase/functions/pandora-vercel-runtime-webhook/index.ts supabase/functions/pandora-source-convergence-worker/index.ts supabase/functions/pandora-project-source-generator/index.ts supabase/functions/pandora-project-spec-compiler/index.ts supabase/functions/pandora-user-admin/index.ts supabase/functions/pandora-worker-dispatch/index.ts supabase/functions/pandora-reviewer-attestation/index.ts supabase/functions/pandora-release-review-attestation/index.ts supabase/functions/pandora-release-owner-authorization/index.ts supabase/functions/pandora-physical-android-attestation/index.ts supabase/functions/mcpmaster-supabase-control/index.ts supabase/functions/pandora-meta-oauth/index.ts supabase/functions/pandora-google-workspace-oauth/index.ts supabase/functions/pandora-connections-broker/index.ts supabase/auth-functions/pandora-mcp-legacy-auth/index.ts supabase/auth-functions/pandora-memory-owner-auth/index.ts",
         "build:shared-security": "tsc -p packages/shared-security/tsconfig.json",
         "check:supabase:replay": "node scripts/replay-supabase-migrations.mjs",
         "meta:staging:validate": "npm run build:meta && node apps/meta-business-mcp/dist/staging-cli.js validate",
@@ -73,14 +73,15 @@
     ],
     "overrides": {
         "ajv": "^8.18.0",
-        "cross-spawn": "7.1.0",
+        "cross-spawn": "7.1.2",
         "diff": "4.0.4",
-        "hono": "4.13.7",
-        "undici": "6.28.0",
-        "fast-uri": "4.2.1",
-        "qs": "6.16.0",
+        "hono": "4.13.16",
+        "@hono/node-server": "2.1.6",
+        "undici": "6.29.2",
+        "fast-uri": "4.2.3",
+        "qs": "6.16.1",
         "path-to-regexp": "6.3.0",
-        "ip-address": "10.7.2",
+        "ip-address": "10.7.4",
         "brace-expansion": "5.0.12",
         "proxy-addr": "2.0.8"
     },
@@ -105,7 +106,7 @@
         "node-fetch": "^3.3.2",
         "telegraf": "^4.15.0",
         "three": "^0.186.1",
-        "ws": "^8.22.0",
+        "ws": "^8.23.0",
         "zod": "4.6.7"
     },
     "devDependencies": {
@@ -115,8 +116,8 @@
         "@types/node": "^26.6.4",
         "@types/three": "^0.158.3",
         "@types/ws": "^8.5.10",
-        "@vercel/node": "20.0.0",
         "ts-node": "^10.9.0",
         "typescript": "^5.3.0"
     }
 }
+
