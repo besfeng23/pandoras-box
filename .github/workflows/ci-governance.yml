@@ -43,6 +43,8 @@ jobs:
       dependency_review: ${{ steps.detect.outputs.dependency_review }}
       pandora_audit_behavior: ${{ steps.detect.outputs.pandora_audit_behavior }}
       pandora_artifact_retention: ${{ steps.detect.outputs.pandora_artifact_retention }}
+      retention_cutoff: ${{ steps.retention_ref.outputs.cutoff }}
+      retention_main_sha: ${{ steps.retention_ref.outputs.sha }}
       kimi_evaluation_verification: ${{ steps.detect.outputs.kimi_evaluation_verification }}
     steps:
       - name: Check out source for path comparison
@@ -102,6 +104,23 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:f.write("\n".join(vals)+"\n")
           print("Changed paths:",len(changed));print("\n".join(vals))
           PY
+
+      # Resolve the live ref with the existing read-only job. The cleanup job
+      # keeps only Actions write, and the triggering SHA can belong to another ref.
+      - name: Resolve main for artifact retention
+        id: retention_ref
+        if: ${{ steps.detect.outputs.pandora_artifact_retention == 'true' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Leave artifacts created while the two jobs run for the next pass.
+          cutoff="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "cutoff=$cutoff" >> "$GITHUB_OUTPUT"
+          echo "sha=$main_sha" >> "$GITHUB_OUTPUT"
 
   gov_dependency_dependency-review:
     permissions:
@@ -262,12 +281,16 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          MAIN_SHA: ${{ needs.detect_scopes.outputs.retention_main_sha }}
+          RETENTION_CUTOFF: ${{ needs.detect_scopes.outputs.retention_cutoff }}
         run: |
           set -euo pipefail
           repo="${GITHUB_REPOSITORY}"
-          main_sha="$(gh api "repos/${repo}/git/ref/heads/main" --jq '.object.sha')"
+          main_sha="${MAIN_SHA}"
           [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
 
+          timestamp='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+          [[ "$RETENTION_CUTOFF" =~ $timestamp ]]
           inventory="${RUNNER_TEMP}/pandora-artifacts.tsv"
           gh api --paginate "repos/${repo}/actions/artifacts?per_page=100" \
             --jq '.artifacts[] | [.id,.name,.expired,.size_in_bytes,.created_at,(.workflow_run.head_sha // "")] | @tsv' \
@@ -279,12 +302,13 @@ jobs:
             [[ "$id" =~ ^[1-9][0-9]*$ ]] || continue
             [[ "$size" =~ ^[0-9]+$ ]] || continue
 
+            [[ "$created_at" =~ $timestamp && "$created_at" < "$RETENTION_CUTOFF" ]] || continue
             delete=false
             reason=''
             if [[ "$expired" == 'true' ]]; then
               delete=true
               reason='expired'
-            elif [[ "$name" == 'pandora-mobile-web-validation' && "$head_sha" != "$main_sha" ]]; then
+            elif [[ "$name" == 'pandora-mobile-web-validation' && "$head_sha" =~ ^[0-9a-f]{40}$ && "$head_sha" != "$main_sha" ]]; then
               delete=true
               reason='superseded-web-validation'
             fi
