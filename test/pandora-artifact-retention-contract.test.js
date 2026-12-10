@@ -16,9 +16,24 @@ test('artifact retention is isolated from the read-only mobile gate', () => {
   assert.match(retention, /MAX_DELETIONS: '250'/);
   assert.doesNotMatch(retention, /actions\/checkout/);
 });
+test('resolve main only for retention in the read-only job before cleanup', () => {
+  const detection = governance.split('  detect_scopes:\n')[1].split('  gov_dependency_dependency-review:\n')[0];
+  assert.match(governance, /^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(detection, /^    permissions:/m);
+  assert.match(detection, /retention_main_sha: \$\{\{ steps\.retention_ref\.outputs\.sha \}\}/);
+  assert.match(detection, /id: retention_ref\s+if: \$\{\{ steps\.detect\.outputs\.pandora_artifact_retention == 'true' \}\}/);
+  assert.match(detection, /git\/ref\/heads\/main[\s\S]*?\[0-9a-f\]\{40\}[\s\S]*?echo "sha=\$main_sha" >> "\$GITHUB_OUTPUT"/);
+  assert.match(retention, /permissions:\n      actions: write\n    needs: detect_scopes/);
+  assert.doesNotMatch(retention, /git\/ref\/|contents:/);
+  assert.match(retention, /MAIN_SHA: \$\{\{ needs\.detect_scopes\.outputs\.retention_main_sha \}\}/);
+  assert.match(retention, /main_sha="\$\{MAIN_SHA\}"\s+\[\[ "\$main_sha" =~ \^\[0-9a-f\]\{40\}\$ \]\][\s\S]*?gh api --paginate/);
+});
 test('cleanup deletes only expired artifacts or superseded Web candidates', () => {
   assert.match(retention, /if \[\[ "\$expired" == 'true' \]\]/);
   assert.match(retention, /pandora-mobile-web-validation/);
+  assert.match(retention, /"\$head_sha" =~ \^\[0-9a-f\]\{40\}\$/);
+  assert.match(retention, /"\$created_at" < "\$RETENTION_CUTOFF"/);
+  assert.match(retention, /RETENTION_CUTOFF: \$\{\{ needs\.detect_scopes\.outputs\.retention_cutoff \}\}/);
   assert.match(retention, /"\$head_sha" != "\$main_sha"/);
   assert.match(retention, /gh api -X DELETE/);
   assert.doesNotMatch(retention, /pandora-mobile-android-validation/);
