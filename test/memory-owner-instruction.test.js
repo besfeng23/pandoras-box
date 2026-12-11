@@ -54,7 +54,7 @@ test("public candidate contract exposes every supported evidence kind", () => {
   const schema = memoryTools["memory.submitEvidenceCandidate"].parameters;
   assert.ok(schema.required.includes("evidenceKind"));
   assert.deepEqual(schema.properties.evidenceKind.enum, [
-    "owner_instruction", "verified_build", "verified_preview", "verified_publish", "verified_repair", "repeated_failure",
+    "owner_instruction", "documented_context", "verified_build", "verified_preview", "verified_publish", "verified_repair", "repeated_failure",
   ]);
   const parsed = EvidenceCandidateArgsSchema.parse(instruction());
   assert.equal(parsed.evidenceKind, "owner_instruction");

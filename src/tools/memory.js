@@ -488,8 +488,8 @@ exports.memoryTools = {
                 proofStage: { type: 'string', enum: ['documented', 'tested', 'deployed', 'production_verified'] },
                 evidenceKind: {
                     type: 'string',
-                    enum: ['owner_instruction', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure'],
-                    description: 'owner_instruction requires documented proof, user_instruction provenance and a user_instruction reference. Verified outcomes retain their evidence and digest requirements',
+                    enum: ['owner_instruction', 'documented_context', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure'],
+                    description: 'owner_instruction requires documented proof, user_instruction provenance and a user_instruction reference. documented_context requires documented proof and a source_reference matching provenance.source_locator. Verified outcomes retain their evidence and digest requirements',
                 },
                 claim: { type: 'string' },
                 evidenceRefs: {

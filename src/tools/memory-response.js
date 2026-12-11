@@ -213,15 +213,15 @@ const ProposedRecordSchema = zod_1.z.object({
     title: zod_1.z.string().min(1).max(200),
     summary: zod_1.z.string().min(1).max(1800),
     proof_stage: zod_1.z.enum(['documented', 'implemented', 'tested', 'deployed', 'production_verified']),
-    evidence_kind: zod_1.z.enum(['owner_instruction', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure']),
+    evidence_kind: zod_1.z.enum(['owner_instruction', 'documented_context', 'verified_build', 'verified_preview', 'verified_publish', 'verified_repair', 'repeated_failure']),
     status: zod_1.z.literal('pending_review'),
     approved: zod_1.z.literal(false),
     canonical: zod_1.z.literal(false),
     created_at: zod_1.z.string().datetime({ offset: true }),
     source_ref: zod_1.z.string().min(1).max(512),
 }).strip().superRefine((record, ctx) => {
-    if (record.evidence_kind === 'owner_instruction' && record.proof_stage !== 'documented') {
-        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Owner instructions are documented proposals only' });
+    if (['owner_instruction', 'documented_context'].includes(record.evidence_kind) && record.proof_stage !== 'documented') {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Instructions and context are documented proposals only' });
     }
     if (!['pandora', 'projectos'].some(source => record.source_ref.startsWith(`${source}-evidence:${record.project_id}:`))) {
         ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, message: 'Proposed evidence source does not match its project' });
