@@ -9,7 +9,8 @@ const {
 } = window.PandorasOwnerScreens;
 const { dialogMarkup, toastMarkup } = window.PandorasOwnerDialogs;
 
-const AUTO_REFRESH_INTERVAL_MS = 60_000;
+const AUTO_REFRESH_INTERVAL_MS = 5 * 60_000;
+let lastLiveRefreshAt = 0;
 
 function render() {
   const routeMarkup = {
@@ -154,11 +155,13 @@ async function loadProjectWorkspace(sourceId = routeResourceFromLocation(), { qu
 function liveRefreshAllowed() {
   return document.visibilityState !== 'hidden'
     && state.session?.authenticated === true
-    && !state.refreshing;
+    && !state.refreshing
+    && Date.now() - lastLiveRefreshAt >= AUTO_REFRESH_INTERVAL_MS;
 }
 
 async function refreshLiveStatus() {
   if (!liveRefreshAllowed()) return;
+  lastLiveRefreshAt = Date.now();
   if (state.route === 'project' && state.projectWorkspace.changing === true) {
     await loadProjectWorkspace(routeResourceFromLocation(), { quiet: true, renderAfter: false });
     return;
@@ -174,6 +177,7 @@ async function beginOwnerSession({ announce = true } = {}) {
     state.session = window.MCPMasterAuth?.session?.() || {};
     if (!state.session.authenticated) throw new Error('Sign-in did not complete');
     await refresh({ announce });
+    lastLiveRefreshAt = Date.now();
   } catch (error) {
     state.loading = false;
     state.refreshing = false;
@@ -808,6 +812,7 @@ app.addEventListener('click', async (event) => {
       await beginOwnerSession();
       return;
     }
+    lastLiveRefreshAt = Date.now();
     await refresh({ announce: true });
     return;
   }
@@ -1020,8 +1025,10 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('mcpmaster-auth-changed', (event) => {
+  const wasAuthenticated = state.session?.authenticated === true;
   state.session = event.detail || window.MCPMasterAuth?.session?.() || {};
   if (!state.session.authenticated) {
+    lastLiveRefreshAt = 0;
     state.loading = false;
     state.live = false;
     state.connections = [];
@@ -1032,7 +1039,8 @@ window.addEventListener('mcpmaster-auth-changed', (event) => {
       loading: false, loadedAt: null, generatedAt: null,
       artifacts: [], releases: [], error: null,
     };
-  } else {
+  } else if (!wasAuthenticated) {
+    lastLiveRefreshAt = 0;
     refreshLiveStatus();
   }
   render();
@@ -1042,6 +1050,7 @@ window.PandorasOwnerRender = render;
 navigate(state.route, { replace: true });
 if (state.session?.authenticated) {
   void refresh().then(() => {
+    lastLiveRefreshAt = Date.now();
     if (state.route === 'project') void loadProjectWorkspace(routeResourceFromLocation());
     if (state.route === 'library') void loadLibrary();
   });

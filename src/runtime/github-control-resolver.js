@@ -2,8 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GitHubControlResolver = exports.GitHubControlResolverError = void 0;
 const zod_1 = require("zod");
-const DEFAULT_CONTROL_URL = 'https://jcyqixttuebxqqfkjonq.supabase.co/functions/v1/mcpmaster-supabase-control';
+const DEFAULT_CONTROL_URL = 'https://ezevdupejriywcwqaskl.supabase.co/functions/v1/mcpmaster-supabase-control';
 const DEFAULT_TIMEOUT_MS = 10000;
+const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1000000;
 const GitHubAccountSchema = zod_1.z.object({
     id: zod_1.z.string().regex(/^[a-z][a-z0-9_-]{1,63}$/),
@@ -31,7 +32,7 @@ exports.GitHubControlResolverError = GitHubControlResolverError;
 function validatedEndpoint(raw) {
     const endpoint = new URL(raw);
     if (endpoint.protocol !== 'https:'
-        || endpoint.hostname !== 'jcyqixttuebxqqfkjonq.supabase.co'
+        || endpoint.hostname !== 'ezevdupejriywcwqaskl.supabase.co'
         || endpoint.pathname !== '/functions/v1/mcpmaster-supabase-control'
         || endpoint.username
         || endpoint.password
@@ -47,12 +48,52 @@ class GitHubControlResolver {
         this.timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
         this.maxResponseBytes = options.maxResponseBytes || DEFAULT_MAX_RESPONSE_BYTES;
         this.fetchFn = options.fetchFn || globalThis.fetch;
+        this.cacheTtlMs = Number.isFinite(options.cacheTtlMs) && options.cacheTtlMs >= 0
+            ? options.cacheTtlMs
+            : DEFAULT_CACHE_TTL_MS;
+        this.now = typeof options.now === 'function' ? options.now : Date.now;
+        this.cachedCatalog = null;
+        this.cacheExpiresAt = 0;
+        this.inFlight = null;
     }
     async resolve(vercelOidcToken, requestedAccountId) {
         const token = vercelOidcToken?.trim();
         if (!token || token.length < 20) {
             throw new GitHubControlResolverError('Vercel OIDC runtime token is required');
         }
+        const catalog = await this.loadCatalog(token);
+        const accountId = requestedAccountId?.trim() || process.env.MCPMASTER_GITHUB_ACCOUNT_ID?.trim();
+        const selected = accountId
+            ? catalog.accounts.find((account) => account.id === accountId)
+            : catalog.accounts.length === 1
+                ? catalog.accounts[0]
+                : undefined;
+        if (!selected) {
+            throw new GitHubControlResolverError(accountId
+                ? `GitHub account ${accountId} is not available`
+                : 'Multiple GitHub accounts are available; MCPMASTER_GITHUB_ACCOUNT_ID is required');
+        }
+        return selected;
+    }
+    async loadCatalog(token) {
+        const now = this.now();
+        if (this.cachedCatalog && this.cacheExpiresAt > now) return this.cachedCatalog;
+        if (this.inFlight) return this.inFlight;
+        const pending = this.fetchCatalog(token)
+            .then((catalog) => {
+                if (this.cacheTtlMs > 0) {
+                    this.cachedCatalog = catalog;
+                    this.cacheExpiresAt = this.now() + this.cacheTtlMs;
+                }
+                return catalog;
+            })
+            .finally(() => {
+                if (this.inFlight === pending) this.inFlight = null;
+            });
+        this.inFlight = pending;
+        return pending;
+    }
+    async fetchCatalog(token) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
         try {
@@ -85,19 +126,7 @@ class GitHubControlResolver {
             catch {
                 throw new GitHubControlResolverError('GitHub control returned invalid JSON');
             }
-            const catalog = CatalogResponseSchema.parse(parsed);
-            const accountId = requestedAccountId?.trim() || process.env.MCPMASTER_GITHUB_ACCOUNT_ID?.trim();
-            const selected = accountId
-                ? catalog.accounts.find((account) => account.id === accountId)
-                : catalog.accounts.length === 1
-                    ? catalog.accounts[0]
-                    : undefined;
-            if (!selected) {
-                throw new GitHubControlResolverError(accountId
-                    ? `GitHub account ${accountId} is not available`
-                    : 'Multiple GitHub accounts are available; MCPMASTER_GITHUB_ACCOUNT_ID is required');
-            }
-            return selected;
+            return CatalogResponseSchema.parse(parsed);
         }
         catch (error) {
             if (error instanceof GitHubControlResolverError)

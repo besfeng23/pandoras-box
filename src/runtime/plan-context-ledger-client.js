@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PlanContextLedgerClient = exports.PlanContextLedgerError = void 0;
 const zod_1 = require("zod");
-const DEFAULT_CONTEXT_URL = 'https://jcyqixttuebxqqfkjonq.supabase.co/functions/v1/mcpmaster-plan-context';
+const DEFAULT_CONTEXT_URL = 'https://ezevdupejriywcwqaskl.supabase.co/functions/v1/mcpmaster-plan-context';
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RESPONSE_BYTES = 128000;
 const ATTACH_RETRY_ATTEMPTS = 3;
@@ -29,7 +29,7 @@ exports.PlanContextLedgerError = PlanContextLedgerError;
 function validatedEndpoint(raw) {
     const endpoint = new URL(raw);
     if (endpoint.protocol !== 'https:'
-        || endpoint.hostname !== 'jcyqixttuebxqqfkjonq.supabase.co'
+        || endpoint.hostname !== 'ezevdupejriywcwqaskl.supabase.co'
         || endpoint.pathname !== '/functions/v1/mcpmaster-plan-context'
         || endpoint.username
         || endpoint.password

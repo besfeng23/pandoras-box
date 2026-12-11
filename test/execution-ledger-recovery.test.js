@@ -7,6 +7,7 @@ let edge;
 let config;
 let tableSql;
 let providerApi;
+let controlClientSources;
 
 test.before(async () => {
   [sql, edge, config, tableSql, providerApi] = await Promise.all([
@@ -16,6 +17,14 @@ test.before(async () => {
     readFile('supabase/migrations/20260731092908_projectos_operating_kernel.sql', 'utf8'),
     readFile('src/tools/provider-api.js', 'utf8'),
   ]);
+  controlClientSources = await Promise.all([
+    'src/runtime/execution-ledger-client.js',
+    'src/runtime/github-control-resolver.js',
+    'src/runtime/supabase-control-resolver.js',
+    'src/runtime/runtime-security-resolver.js',
+    'src/runtime/runtime-rate-limit-client.js',
+    'src/runtime/plan-context-ledger-client.js',
+  ].map((path) => readFile(path, 'utf8')));
 });
 
 function functionBody(name, next) {
@@ -55,6 +64,14 @@ test('active claim function is one-time, unexpired, approved-only, and returns t
   assert.match(body, /'args', plan\.args/);
   assert.match(body, /'payloadHash', plan\.payload_hash/);
   assert.match(body, /private\.append_execution_audit/);
+});
+
+test('control-plane ledger, catalog, security, rate-limit, and plan-context clients target ezevd only', () => {
+  assert.equal(controlClientSources.length, 6);
+  for (const source of controlClientSources) {
+    assert.ok(source.includes('https://ezevdupejriywcwqaskl.supabase.co'));
+    assert.doesNotMatch(source, /jcyqixttuebxqqfkjonq/);
+  }
 });
 
 test('child-deletion reservations use one immutable external-event uniqueness domain', () => {

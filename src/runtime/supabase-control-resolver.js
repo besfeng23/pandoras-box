@@ -2,8 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SupabaseControlResolver = exports.SupabaseControlResolverError = void 0;
 const zod_1 = require("zod");
-const DEFAULT_CONTROL_URL = 'https://jcyqixttuebxqqfkjonq.supabase.co/functions/v1/mcpmaster-supabase-control';
+const DEFAULT_CONTROL_URL = 'https://ezevdupejriywcwqaskl.supabase.co/functions/v1/mcpmaster-supabase-control';
 const DEFAULT_TIMEOUT_MS = 10000;
+const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1000000;
 const AccountSchema = zod_1.z.object({
     id: zod_1.z.string().regex(/^[a-z][a-z0-9_-]{1,63}$/),
@@ -30,7 +31,7 @@ exports.SupabaseControlResolverError = SupabaseControlResolverError;
 function validatedEndpoint(raw) {
     const endpoint = new URL(raw);
     if (endpoint.protocol !== 'https:'
-        || endpoint.hostname !== 'jcyqixttuebxqqfkjonq.supabase.co'
+        || endpoint.hostname !== 'ezevdupejriywcwqaskl.supabase.co'
         || endpoint.pathname !== '/functions/v1/mcpmaster-supabase-control'
         || endpoint.username
         || endpoint.password
@@ -46,12 +47,40 @@ class SupabaseControlResolver {
         this.timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
         this.maxResponseBytes = options.maxResponseBytes || DEFAULT_MAX_RESPONSE_BYTES;
         this.fetchFn = options.fetchFn || globalThis.fetch;
+        this.cacheTtlMs = Number.isFinite(options.cacheTtlMs) && options.cacheTtlMs >= 0
+            ? options.cacheTtlMs
+            : DEFAULT_CACHE_TTL_MS;
+        this.now = typeof options.now === 'function' ? options.now : Date.now;
+        this.cachedConfiguration = null;
+        this.cacheExpiresAt = 0;
+        this.inFlight = null;
     }
     async resolve(vercelOidcToken) {
         const token = vercelOidcToken?.trim();
         if (!token || token.length < 20) {
             throw new SupabaseControlResolverError('Vercel OIDC runtime token is required');
         }
+        return this.loadConfiguration(token);
+    }
+    async loadConfiguration(token) {
+        const now = this.now();
+        if (this.cachedConfiguration && this.cacheExpiresAt > now) return this.cachedConfiguration;
+        if (this.inFlight) return this.inFlight;
+        const pending = this.fetchConfiguration(token)
+            .then((configuration) => {
+                if (this.cacheTtlMs > 0) {
+                    this.cachedConfiguration = configuration;
+                    this.cacheExpiresAt = this.now() + this.cacheTtlMs;
+                }
+                return configuration;
+            })
+            .finally(() => {
+                if (this.inFlight === pending) this.inFlight = null;
+            });
+        this.inFlight = pending;
+        return pending;
+    }
+    async fetchConfiguration(token) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
         try {
