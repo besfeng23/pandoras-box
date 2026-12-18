@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.githubTools = exports.GitHubMCPServer = void 0;
+exports.githubTools = exports.GitHubMCPServer = exports.GitHubApiError = void 0;
 exports.executeGitHubTool = executeGitHubTool;
 const zod_1 = require("zod");
 // GitHub MCP Server Integration
@@ -125,6 +125,45 @@ const GitHubPullRequestSchema = zod_1.z.object({
     // schema does not claim to tolerate a value the API never sends.
     mergeable_state: zod_1.z.string().optional()
 });
+class GitHubApiError extends Error {
+    constructor(message, status) {
+        super(message);
+        this.name = 'GitHubApiError';
+        this.status = status;
+    }
+}
+exports.GitHubApiError = GitHubApiError;
+async function buildGitHubApiError(response, action) {
+    let detail = '';
+    try {
+        const text = await response.text();
+        if (text) {
+            try {
+                const parsed = JSON.parse(text);
+                if (parsed && typeof parsed.message === 'string' && parsed.message.trim()) {
+                    detail = `: ${parsed.message.trim()}`;
+                }
+            }
+            catch {
+                detail = `: ${text.slice(0, 200).trim()}`;
+            }
+        }
+    }
+    catch {
+        // Ignore response body read errors.
+    }
+    return new GitHubApiError(`Failed to ${action}: GitHub API error: ${response.status} ${response.statusText}${detail}`, response.status);
+}
+function rethrowGitHubError(action, error) {
+    if (error instanceof GitHubApiError) {
+        throw error;
+    }
+    const wrapped = new Error(`Failed to ${action}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    if (error && typeof error === 'object' && Number.isInteger(error.status)) {
+        wrapped.status = error.status;
+    }
+    throw wrapped;
+}
 class GitHubMCPServer {
     constructor(config) {
         this.config = GitHubConfigSchema.parse(config);
@@ -142,13 +181,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return omitUndefined(GitHubRepositorySchema.parse(data));
         }
         catch (error) {
-            throw new Error(`Failed to get repository: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('get repository', error);
         }
     }
     // List repositories
@@ -168,13 +207,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to list repositories: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('list repositories', error);
         }
     }
     // Get issue by number
@@ -185,13 +224,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return omitUndefined(GitHubIssueSchema.parse(data));
         }
         catch (error) {
-            throw new Error(`Failed to get issue: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('get issue', error);
         }
     }
     // List issues
@@ -218,13 +257,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to list issues: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('list issues', error);
         }
     }
     // Create issue
@@ -245,13 +284,13 @@ class GitHubMCPServer {
                 body: JSON.stringify(issueData)
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to create issue: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('create issue', error);
         }
     }
     // Update issue
@@ -276,13 +315,13 @@ class GitHubMCPServer {
                 body: JSON.stringify(issueData)
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to update issue: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('update issue', error);
         }
     }
     // Get pull request by number
@@ -293,13 +332,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return omitUndefined(GitHubPullRequestSchema.parse(data));
         }
         catch (error) {
-            throw new Error(`Failed to get pull request: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('get pull request', error);
         }
     }
     // List pull requests
@@ -320,13 +359,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to list pull requests: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('list pull requests', error);
         }
     }
     // Create pull request
@@ -343,13 +382,13 @@ class GitHubMCPServer {
                 body: JSON.stringify(prData)
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to create pull request: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('create pull request', error);
         }
     }
     // Merge pull request
@@ -370,13 +409,13 @@ class GitHubMCPServer {
                 body: JSON.stringify(mergeData)
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to merge pull request: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('merge pull request', error);
         }
     }
     // List workflow runs
@@ -402,13 +441,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to list workflow runs: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('list workflow runs', error);
         }
     }
     // Get workflow run
@@ -419,13 +458,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to get workflow run: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('get workflow run', error);
         }
     }
     // Search repositories
@@ -442,13 +481,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to search repositories: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('search repositories', error);
         }
     }
     // Search issues
@@ -465,13 +504,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to search issues: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('search issues', error);
         }
     }
     // Get current user
@@ -482,13 +521,13 @@ class GitHubMCPServer {
                 headers: this.headers
             });
             if (!response.ok) {
-                throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+                throw await buildGitHubApiError(response, 'call GitHub API');
             }
             const data = await response.json();
             return data;
         }
         catch (error) {
-            throw new Error(`Failed to get user info: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            rethrowGitHubError('get user info', error);
         }
     }
 }
