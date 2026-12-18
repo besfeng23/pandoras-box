@@ -92,9 +92,15 @@ class GitHubConnectResolver {
     }
     const connectorUid = safeConnectorUid(options?.connectorUid);
     const installationId = safeInstallationId(options?.installationId);
-    const allowedRepositories = validateRepositories(options?.allowedRepositories);
+    const installationWide = options?.installationWide === true;
+    const allowedRepositories = installationWide
+      ? uniqueStrings(options?.allowedRepositories || [])
+      : validateRepositories(options?.allowedRepositories);
     const requiredProviderScopes = uniqueStrings(options?.requiredProviderScopes || []);
     const permissions = githubPermissions(requiredProviderScopes, options?.toolName);
+    const authDetail = installationWide
+      ? { type: "github_app_installation", permissions }
+      : { type: "github_app_installation", repositories: allowedRepositories, permissions };
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
@@ -110,11 +116,7 @@ class GitHubConnectResolver {
           body: JSON.stringify({
             subject: { type: "app" },
             installationId,
-            authorizationDetails: [{
-              type: "github_app_installation",
-              repositories: allowedRepositories,
-              permissions,
-            }],
+            authorizationDetails: [authDetail],
             validityBufferMs: DEFAULT_VALIDITY_BUFFER_MS,
           }),
           signal: controller.signal,

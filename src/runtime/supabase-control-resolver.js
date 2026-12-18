@@ -12,7 +12,7 @@ const AccountSchema = zod_1.z.object({
     token: zod_1.z.string().min(1),
     allowMutations: zod_1.z.boolean().default(false),
     allowedOrganizationSlugs: zod_1.z.array(zod_1.z.string().min(1)).default([]),
-    allowedProjectRefs: zod_1.z.array(zod_1.z.string().regex(/^[a-z0-9]{20}$/)).default([]),
+    allowedProjectRefs: zod_1.z.array(zod_1.z.string().regex(/^(?:\*|[a-z0-9]{20})$/)).default([]),
     grantedScopes: zod_1.z.array(zod_1.z.string().min(1)).default([]),
 });
 const CatalogResponseSchema = zod_1.z.object({

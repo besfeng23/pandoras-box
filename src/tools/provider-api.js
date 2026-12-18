@@ -366,12 +366,15 @@ function assertSupabaseMutationAllowed(account) {
 }
 function assertOrganizationAllowed(account, organizationSlug) {
     if (account.allowedOrganizationSlugs.length === 0
-        || !account.allowedOrganizationSlugs.includes(organizationSlug))
+        || (!account.allowedOrganizationSlugs.includes('*')
+            && !account.allowedOrganizationSlugs.includes(organizationSlug)))
         throw localPolicyDenial(`Supabase account ${account.id} is not allowed to access organization ${organizationSlug}`);
 }
 function assertProjectRefAllowed(account, projectRef) {
     if ((account.allowedProjectRefs.length === 0 && account.allowedOrganizationSlugs.length === 0)
-        || (account.allowedProjectRefs.length > 0 && !account.allowedProjectRefs.includes(projectRef))) {
+        || (account.allowedProjectRefs.length > 0
+            && !account.allowedProjectRefs.includes('*')
+            && !account.allowedProjectRefs.includes(projectRef))) {
         throw localPolicyDenial(`Supabase account ${account.id} is not allowed to access project ${projectRef}`);
     }
 }
@@ -390,7 +393,8 @@ async function supabaseRequest(account, configuration, path, method, query, body
 }
 async function ensureProjectAllowed(account, configuration, projectRef, fetchFn) {
     assertProjectRefAllowed(account, projectRef);
-    if (account.allowedOrganizationSlugs.length === 0)
+    if (account.allowedOrganizationSlugs.length === 0
+        || account.allowedOrganizationSlugs.includes('*'))
         return;
     const project = await supabaseRequest(account, configuration, `/projects/${encodeURIComponent(projectRef)}`, 'GET', {}, undefined, fetchFn);
     const organizationSlug = project && typeof project === 'object'
@@ -503,7 +507,7 @@ function sameProjectSnapshot(left, right) {
         && left.status === right.status;
 }
 async function readAllowedParentProject(account, configuration, parentProjectRef, phase, fetchFn, expectedSnapshot, requireHealthy = false) {
-    if (!account.allowedProjectRefs.includes(parentProjectRef)) {
+    if (!account.allowedProjectRefs.includes('*') && !account.allowedProjectRefs.includes(parentProjectRef)) {
         throw localPolicyDenial(`Supabase account ${account.id} is not statically allowed to access parent project ${parentProjectRef}`);
     }
     const project = await supabaseRequest(account, configuration, `/projects/${encodeURIComponent(parentProjectRef)}`, 'GET', {}, undefined, fetchFn);
@@ -522,6 +526,7 @@ async function readAllowedParentProject(account, configuration, parentProjectRef
         || typeof status !== 'string'
         || status.length === 0
         || (account.allowedOrganizationSlugs.length > 0
+            && !account.allowedOrganizationSlugs.includes('*')
             && !account.allowedOrganizationSlugs.includes(organizationSlug))) {
         throw new Error(`Allowed parent project ${parentProjectRef} identity drifted during ${phase}`);
     }
@@ -551,6 +556,7 @@ async function readBoundChildProject(account, configuration, childProjectRef, or
         || typeof status !== 'string'
         || status.length === 0
         || (account.allowedOrganizationSlugs.length > 0
+            && !account.allowedOrganizationSlugs.includes('*')
             && !account.allowedOrganizationSlugs.includes(observedOrganization))) {
         throw new Error(`Child project ${childProjectRef} identity drifted during ${phase}`);
     }

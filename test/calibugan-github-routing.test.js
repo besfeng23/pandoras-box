@@ -12,7 +12,7 @@ const primary = 'p'.repeat(42);
 function fixture(t, overrides = {}, environment = 'production') {
     const account = {
         id: 'github-primary', label: 'Primary', token: primary, allowMutations: true,
-        allowedRepositories: ['besfeng23/Calibugan', 'besfeng23/other'],
+        allowedRepositories: ['besfeng23/Calibugan', 'besfeng23/other', 'pandora-rvw-314296438-20260820/other'],
         grantedScopes: ['repositories:read', 'repositories:write', 'workflows:read', 'identity:read'],
         ...overrides,
     };
@@ -134,8 +134,8 @@ test('a catalog route remains limited to the selected repository', async t => {
     const f = fixture(t);
     const name = 'github.get-repository';
     const config = await buildToolConfiguration(name, { vercelOidcToken: oidc });
-    const selected = await config.resolveRepository(name, 'besfeng23/other');
-    assert.deepEqual(selected.allowedRepositories, ['besfeng23/other']);
+    const selected = await config.resolveRepository(name, 'pandora-rvw-314296438-20260820/other');
+    assert.deepEqual(selected.allowedRepositories, ['pandora-rvw-314296438-20260820/other']);
     assert.equal(f.exchanges.length + f.requests.length, 0);
 });
 
@@ -170,7 +170,7 @@ test('production cannot use the legacy environment credential for Calibugan with
 });
 
 for (const [name, account, environment, args] of [
-    ['another repository', {}, 'production', { ...target, repo: 'other' }],
+    ['another owner repository', {}, 'production', { owner: 'pandora-rvw-314296438-20260820', repo: 'other' }],
     ['another account', { id: 'github-secondary' }, 'production', target],
     ['a preview', {}, 'preview', target],
 ]) {

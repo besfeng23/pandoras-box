@@ -81,8 +81,31 @@ for (const manifestName of Object.keys(tool_manifest_js_1.toolManifests)) {
 function normalizedRepository(value) {
     return value.trim().toLowerCase();
 }
-function allowedRepositorySet(configuration) {
-    return new Set(configuration.allowedRepositories.map(normalizedRepository));
+function allowedRepositoryMatcher(configuration) {
+    const exact = new Set();
+    const wildcardOwners = new Set();
+    for (const raw of configuration.allowedRepositories || []) {
+        const entry = normalizedRepository(raw);
+        if (entry.endsWith('/*')) {
+            const owner = entry.slice(0, -2);
+            if (owner && !owner.includes('/')) {
+                wildcardOwners.add(owner);
+            }
+        }
+        else if (entry) {
+            exact.add(entry);
+        }
+    }
+    return (fullName) => {
+        const normalized = normalizedRepository(fullName);
+        if (exact.has(normalized))
+            return true;
+        const slash = normalized.indexOf('/');
+        if (slash <= 0)
+            return false;
+        const owner = normalized.slice(0, slash);
+        return wildcardOwners.has(owner);
+    };
 }
 function assertRequiredScopes(definition, grantedScopes) {
     // Production resolvers and environment builders always populate this field.
@@ -105,10 +128,10 @@ function assertGitHubAccess(definition, args, configuration) {
     assertRequiredScopes(definition, configuration.grantedScopes);
     const owner = typeof args.owner === 'string' ? args.owner : undefined;
     const repo = typeof args.repo === 'string' ? args.repo : undefined;
-    const allowlist = allowedRepositorySet(configuration);
+    const isAllowed = allowedRepositoryMatcher(configuration);
     if (owner && repo) {
         const fullName = normalizedRepository(`${owner}/${repo}`);
-        if (!allowlist.has(fullName)) {
+        if (!isAllowed(fullName)) {
             throw localPolicyDenial(`GitHub account ${configuration.id} is not allowed to access ${owner}/${repo}`);
         }
         if (definition.manifest.mutation) {
@@ -185,9 +208,9 @@ function repositoryFromApiUrl(value) {
     return match?.[1];
 }
 function filterGitHubResult(toolName, result, configuration) {
-    const allowlist = allowedRepositorySet(configuration);
+    const isAllowed = allowedRepositoryMatcher(configuration);
     const repositoryAllowed = (fullName) => (typeof fullName === 'string'
-        && allowlist.has(normalizedRepository(fullName))
+        && isAllowed(fullName)
         && (0, source_authority_js_1.isOperationalRepository)(fullName));
     if (toolName === 'github.list-repositories' && Array.isArray(result)) {
         return result.filter((repository) => (repository && typeof repository === 'object'
@@ -240,13 +263,57 @@ async function executeTool(toolName, args, configuration) {
                 || !/^[A-Za-z0-9_.-]+$/.test(args.owner) || !/^[A-Za-z0-9_.-]+$/.test(args.repo)) {
                 throw localPolicyDenial('GitHub repository identity is invalid');
             }
-            const fullName = normalizedRepository(`${args.owner}/${args.repo}`);
-            typedConfiguration = await resolvedConfiguration.resolveRepository(toolName, fullName);
+            const requestedFullName = `${args.owner.trim()}/${args.repo.trim()}`;
+            const fullName = normalizedRepository(requestedFullName);
+            typedConfiguration = await resolvedConfiguration.resolveRepository(toolName, fullName, requestedFullName);
             assertGitHubAccess(definition, args, typedConfiguration);
         }
-        const result = Object.prototype.hasOwnProperty.call(provider_api_js_1.githubProviderApiTools, toolName)
+        let result = Object.prototype.hasOwnProperty.call(provider_api_js_1.githubProviderApiTools, toolName)
             ? await (0, provider_api_js_1.executeGitHubProviderApiTool)(toolName, args, typedConfiguration)
             : await (0, github_js_1.executeGitHubTool)(toolName, args, typedConfiguration);
+        if (toolName === 'github.list-repositories'
+            && Array.isArray(result)
+            && typeof resolvedConfiguration.resolveInstallationList === 'function') {
+            try {
+                const installationTokens = await resolvedConfiguration.resolveInstallationList();
+                const merged = [...result];
+                const seen = new Set(merged
+                    .map((item) => (item && typeof item.full_name === 'string' ? normalizedRepository(item.full_name) : ''))
+                    .filter(Boolean));
+                const ownerFilter = typeof args.owner === 'string' && args.owner.trim()
+                    ? args.owner.trim().toLowerCase()
+                    : undefined;
+                for (const token of installationTokens) {
+                    const response = await fetch(`${typedConfiguration.baseUrl}/installation/repositories?per_page=100`, {
+                        method: 'GET',
+                        headers: {
+                            Authorization: `token ${token}`,
+                            Accept: 'application/vnd.github.v3+json',
+                            'User-Agent': 'EdenOS-MCP-Bridge',
+                        },
+                    });
+                    if (!response.ok)
+                        continue;
+                    const payload = await response.json();
+                    const repos = Array.isArray(payload?.repositories) ? payload.repositories : [];
+                    for (const repo of repos) {
+                        if (!repo || typeof repo !== 'object' || typeof repo.full_name !== 'string')
+                            continue;
+                        const key = normalizedRepository(repo.full_name);
+                        if (ownerFilter && !key.startsWith(`${ownerFilter}/`))
+                            continue;
+                        if (seen.has(key))
+                            continue;
+                        seen.add(key);
+                        merged.push(repo);
+                    }
+                }
+                result = merged;
+            }
+            catch {
+                // Keep catalog listing if installation listing fails.
+            }
+        }
         return (0, result_redaction_js_1.redactSensitiveResult)(filterGitHubResult(toolName, result, typedConfiguration));
     }
     if (definition.handler === 'memory') {

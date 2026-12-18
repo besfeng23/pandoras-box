@@ -115,13 +115,15 @@ class SupabaseAuthSecurityServer {
     }
     assertProjectRefAllowed(account, projectRef) {
         if (account.allowedProjectRefs.length === 0
-            || !account.allowedProjectRefs.includes(projectRef)) {
+            || (!account.allowedProjectRefs.includes('*')
+                && !account.allowedProjectRefs.includes(projectRef))) {
             throw localPolicyDenial(`Supabase account ${account.id} is not explicitly allowed to access project ${projectRef}`, 403);
         }
     }
     async ensureProjectAllowed(account, projectRef) {
         this.assertProjectRefAllowed(account, projectRef);
-        if (account.allowedOrganizationSlugs.length === 0)
+        if (account.allowedOrganizationSlugs.length === 0
+            || account.allowedOrganizationSlugs.includes('*'))
             return;
         const project = ProjectSchema.parse(await this.request(account, `/projects/${encodeURIComponent(projectRef)}`, 'GET'));
         if (!project.organization_slug

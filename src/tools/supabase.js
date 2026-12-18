@@ -15,7 +15,7 @@ const AccountConfigurationSchema = zod_1.z.object({
     token: zod_1.z.string().min(1),
     allowMutations: zod_1.z.boolean().default(false),
     allowedOrganizationSlugs: zod_1.z.array(zod_1.z.string().min(1)).default([]),
-    allowedProjectRefs: zod_1.z.array(zod_1.z.string().regex(/^[a-z0-9]{20}$/)).default([]),
+    allowedProjectRefs: zod_1.z.array(zod_1.z.string().regex(/^(?:\*|[a-z0-9]{20})$/)).default([]),
 });
 const RuntimeConfigurationSchema = zod_1.z.object({
     accounts: zod_1.z.array(AccountConfigurationSchema).min(1),
@@ -132,7 +132,7 @@ class SupabaseMCPServer {
         const data = await this.request(account, '/organizations', 'GET');
         const organizations = zod_1.z.array(OrganizationSchema).parse(data);
         return organizations
-            .filter((organization) => account.allowedOrganizationSlugs.includes(organization.slug))
+            .filter((organization) => account.allowedOrganizationSlugs.includes('*') || account.allowedOrganizationSlugs.includes(organization.slug))
             .map((organization) => ({
             id: organization.id,
             slug: organization.slug,
@@ -143,7 +143,8 @@ class SupabaseMCPServer {
         const account = this.account(accountId);
         if (organizationSlug
             && (account.allowedOrganizationSlugs.length === 0
-                || !account.allowedOrganizationSlugs.includes(organizationSlug))) {
+                || (!account.allowedOrganizationSlugs.includes('*')
+                    && !account.allowedOrganizationSlugs.includes(organizationSlug)))) {
             throw localPolicyDenial(`Supabase account ${account.id} is not allowed to access organization ${organizationSlug}`, 403);
         }
         if (!organizationSlug
@@ -234,7 +235,9 @@ class SupabaseMCPServer {
     }
     assertProjectRefAllowed(account, projectRef) {
         if ((account.allowedProjectRefs.length === 0 && account.allowedOrganizationSlugs.length === 0)
-            || (account.allowedProjectRefs.length > 0 && !account.allowedProjectRefs.includes(projectRef))) {
+            || (account.allowedProjectRefs.length > 0
+                && !account.allowedProjectRefs.includes('*')
+                && !account.allowedProjectRefs.includes(projectRef))) {
             throw localPolicyDenial(`Supabase account ${account.id} is not allowed to access project ${projectRef}`, 403);
         }
     }
@@ -244,10 +247,12 @@ class SupabaseMCPServer {
             return false;
         }
         if (account.allowedProjectRefs.length > 0
+            && !account.allowedProjectRefs.includes('*')
             && !account.allowedProjectRefs.includes(projectRef)) {
             return false;
         }
         if (account.allowedOrganizationSlugs.length > 0
+            && !account.allowedOrganizationSlugs.includes('*')
             && (!organizationSlug || !account.allowedOrganizationSlugs.includes(organizationSlug))) {
             return false;
         }

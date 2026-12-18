@@ -10,7 +10,7 @@ exports.resolveMemoryTimeoutMs = resolveMemoryTimeoutMs;
 const tool_catalog_js_1 = require("./tool-catalog.js");
 const github_control_resolver_js_1 = require("./github-control-resolver.js");
 const { GitHubConnectResolver } = require("./github-connect-resolver.js");
-const { repositoryRoutes } = require("./github-repository-routes.js");
+const { repositoryRoutes, installationBindings } = require("./github-repository-routes.js");
 const supabase_control_resolver_js_1 = require("./supabase-control-resolver.js");
 const crypto_1 = require("node:crypto");
 /**
@@ -501,21 +501,63 @@ async function buildToolConfiguration(toolName, context = {}) {
     }
     if (entry.handler === 'github') {
         const github = await buildGitHubConfiguration(context);
-        if (process.env.VERCEL_ENV !== 'production' || entry.manifest.scope !== 'repository') {
+        if (process.env.VERCEL_ENV !== 'production') {
+            return { github };
+        }
+        const oidc = context.vercelOidcToken || process.env.VERCEL_OIDC_TOKEN;
+        if (toolName === 'github.list-repositories') {
+            const bindings = installationBindings(github);
+            if (!bindings.length || !oidc) {
+                return { github };
+            }
+            return {
+                github,
+                resolveInstallationList: async () => {
+                    const resolver = new GitHubConnectResolver();
+                    const seen = new Map();
+                    for (const binding of bindings) {
+                        const key = `${binding.connectorUid}:${binding.installationId}`;
+                        if (seen.has(key)) continue;
+                        seen.set(key, binding);
+                    }
+                    const tokens = [];
+                    for (const binding of seen.values()) {
+                        try {
+                            const resolved = await resolver.resolve(oidc, {
+                                connectorUid: binding.connectorUid,
+                                installationId: binding.installationId,
+                                accountId: github.id,
+                                installationWide: true,
+                                allowedRepositories: github.allowedRepositories,
+                                allowMutations: false,
+                                grantedScopes: github.grantedScopes,
+                                requiredProviderScopes: entry.manifest.requiredProviderScopes,
+                                toolName,
+                            });
+                            tokens.push(resolved.token);
+                        }
+                        catch {
+                            // Best-effort supplement to catalog repository listing.
+                        }
+                    }
+                    return tokens;
+                },
+            };
+        }
+        if (entry.manifest.scope !== 'repository') {
             return { github };
         }
         const routes = repositoryRoutes(github);
         if (!routes) return { github };
         // Defer the exchange until the executor has checked the actual repository
         // and policy. A missing OIDC identity or refused exchange must fail closed.
-        const oidc = context.vercelOidcToken || process.env.VERCEL_OIDC_TOKEN;
         return {
             github,
-            resolveRepository: async (requestedTool, fullName) => {
+            resolveRepository: async (requestedTool, fullName, requestedFullName) => {
                 if (requestedTool !== toolName) {
                     throw new Error('GitHub repository configuration belongs to a different tool');
                 }
-                const route = routes.get(fullName);
+                const route = routes.get(fullName, requestedFullName);
                 if (route?.kind === 'catalog') {
                     return { ...github, allowedRepositories: [route.repository] };
                 }
