@@ -5,6 +5,7 @@ exports.getAllTools = getAllTools;
 exports.getRuntimeToolDefinition = getRuntimeToolDefinition;
 exports.executeTool = executeTool;
 const github_js_1 = require("../tools/github.js");
+const github_bundle_js_1 = require("../tools/github-bundle.js");
 const flutterflow_js_1 = require("../tools/flutterflow.js");
 const memory_js_1 = require("../tools/memory.js");
 const provider_api_js_1 = require("../tools/provider-api.js");
@@ -34,6 +35,7 @@ const githubDefinitions = {
         },
     },
     ...provider_api_js_1.githubProviderApiTools,
+    ...github_bundle_js_1.githubBundleTools,
 };
 const supabaseDefinitions = {
     ...supabase_js_1.supabaseTools,
@@ -270,7 +272,9 @@ async function executeTool(toolName, args, configuration) {
         }
         let result = Object.prototype.hasOwnProperty.call(provider_api_js_1.githubProviderApiTools, toolName)
             ? await (0, provider_api_js_1.executeGitHubProviderApiTool)(toolName, args, typedConfiguration)
-            : await (0, github_js_1.executeGitHubTool)(toolName, args, typedConfiguration);
+            : Object.prototype.hasOwnProperty.call(github_bundle_js_1.githubBundleTools, toolName)
+                ? await (0, github_bundle_js_1.executeGitHubBundleTool)(toolName, args, typedConfiguration)
+                : await (0, github_js_1.executeGitHubTool)(toolName, args, typedConfiguration);
         if (toolName === 'github.list-repositories'
             && Array.isArray(result)
             && typeof resolvedConfiguration.resolveInstallationList === 'function') {

@@ -36,6 +36,7 @@ const entries = [
     manifest('github.search-issues', 'github', 'read', false, 'account', ['issues:read', 'pull_requests:read']),
     manifest('github.get-me', 'github', 'read', false, 'account', ['identity:read']),
     manifest('github.read-repository-api', 'github', 'read', false, 'repository', ['repositories:read'], { confirmationKind: 'github-repository-api', highImpactCapable: false }),
+    manifest('github.read-repo-bundle', 'github', 'read', false, 'repository', ['repositories:read']),
     manifest('github.write-repository-api', 'github', 'write', true, 'repository', ['repositories:write'], { confirmationKind: 'github-repository-api', highImpactCapable: true }),
     manifest('github.delete-repository-api', 'github', 'destructive', true, 'repository', ['repositories:write'], { confirmationKind: 'github-repository-api', highImpactCapable: true }),
     manifest('supabase.list-accounts', 'supabase', 'read', false, 'account', []),
