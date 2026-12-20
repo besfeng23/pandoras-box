@@ -16,6 +16,10 @@ const {
 const { buildToolConfiguration, buildPandoraMcpAuthConfiguration } = require("./runtime/service-config.js");
 const { classifyToolRisk } = require("./runtime/tool-policy.js");
 const { resolveVercelWorkloadToken } = require("./runtime/vercel-workload-identity.js");
+const {
+    createPandoraLegacyChatGptBridge,
+    legacyChatGptMembership,
+} = require("./runtime/pandora-legacy-chatgpt-auth.js");
 const { executeTool, getAllTools, toolRegistry } = require("./tools/index.js");
 const {
     listCapabilityPacks,
@@ -71,6 +75,15 @@ const PANDORA_CONTROL_TOOL_NAMES = new Set([
     "pandora_approve_plan",
     "pandora_execute_plan",
 ]);
+const LEGACY_CHATGPT_CONTROL_ALIASES = Object.freeze({
+    projectos_tool_catalog: "pandora_tool_catalog",
+    projectos_list_plans: "pandora_list_plans",
+    projectos_list_audit: "pandora_list_audit",
+    projectos_verify_audit: "pandora_verify_audit",
+    projectos_create_plan: "pandora_create_plan",
+    projectos_approve_plan: "pandora_approve_plan",
+    projectos_execute_plan: "pandora_execute_plan",
+});
 
 const nativeDynamicImport = new Function("specifier", "return import(specifier)");
 let skillRuntimePromise;
@@ -550,6 +563,9 @@ function defaultDependencies(overrides = {}) {
         membershipResolver: overrides.membershipResolver ?? {
             resolve: (...args) => authServices().membershipResolver.resolve(...args),
         },
+        legacyChatGptBridge: createPandoraLegacyChatGptBridge({
+            enabled: process.env.PANDORA_MCP_LEGACY_CHATGPT_BRIDGE_ENABLED === "true",
+        }),
         ledger: new ExecutionLedgerClient(),
         workloadToken: resolveVercelWorkloadToken,
         execute: executeTool,
@@ -560,11 +576,27 @@ function defaultDependencies(overrides = {}) {
 }
 
 async function actorFor(request, dependencies) {
-    const identity = await dependencies.authenticator.authenticate(authorizationHeader(request));
-    const organizationId = typeof dependencies.getOrganizationId === "function"
+    const authorization = authorizationHeader(request);
+    const resolveOrganizationId = () => typeof dependencies.getOrganizationId === "function"
         ? dependencies.getOrganizationId()
         : dependencies.organizationId;
-    const membership = await dependencies.membershipResolver.resolve(
+    // The known legacy issuer selects its own verifier before modern auth.
+    // A failed modern token is never retried against the legacy issuer, and
+    // consumer resources never inherit this ChatGPT migration lane.
+    const useLegacyBridge = resourcePath(dependencies) === "/mcp"
+        && dependencies.legacyChatGptBridge?.isCandidate(authorization);
+    const identity = useLegacyBridge
+        ? await dependencies.legacyChatGptBridge.authenticate(authorization, {
+            organizationId: resolveOrganizationId(),
+            workloadToken: () => workloadToken(dependencies),
+        })
+        : await dependencies.authenticator.authenticate(authorization);
+    const organizationId = resolveOrganizationId();
+    const migratedMembership = legacyChatGptMembership(identity);
+    if (useLegacyBridge && !migratedMembership) {
+        throw Object.assign(new Error("The legacy identity was not verified by the migration service"), { status: 403 });
+    }
+    const membership = migratedMembership ?? await dependencies.membershipResolver.resolve(
         organizationId,
         identity.userId,
         identity.accessToken,
@@ -706,6 +738,15 @@ function safeMcpErrorMessage(error, status) {
 }
 
 async function callTool(name, args, actor, dependencies) {
+    if (legacyChatGptMembership(actor.identity) && name.startsWith("projectos_")) {
+        // Cached legacy names enter the current registry, scope checks, role
+        // checks, and durable-plan path. Unknown aliases remain rejected.
+        const control = LEGACY_CHATGPT_CONTROL_ALIASES[name];
+        const plan = name.startsWith("projectos_plan_")
+            ? `pandora_${name.slice("projectos_".length)}` : undefined;
+        if (control && controlToolAllowed(control, dependencies)) name = control;
+        else if (plan && legacyPlannedTool(plan, dependencies)) name = plan;
+    }
     if (PANDORA_CONTROL_TOOL_NAMES.has(name) && !controlToolAllowed(name, dependencies)) {
         throw Object.assign(new Error(`Unknown Pandora MCP tool: ${name}`), { status: 400 });
     }
@@ -910,17 +951,24 @@ function createPandoraMcpHandler(overrides = {}) {
                 clearPrivilegedCallerHeaders(request);
                 throw Object.assign(new Error("A valid bearer access token is required"), { status: 401 });
             }
-            const current = await actorFor({ headers: { authorization } }, dependencies);
             // Capture the platform-issued token before caller-header scrubbing.
-            // @vercel/oidc reads it from the per-request context header collection.
-            const platformWorkloadToken = typeof request.__canonicalVercelOidcToken === "string"
-                && request.__canonicalVercelOidcToken.trim()
-                ? request.__canonicalVercelOidcToken.trim()
-                : await dependencies.workloadToken();
+            // The legacy verifier and provider calls share this one request's
+            // workload identity; modern authentication does not depend on it.
+            let platformWorkloadTokenPromise;
             const requestDependencies = {
                 ...dependencies,
-                workloadToken: async () => platformWorkloadToken,
+                workloadToken: () => {
+                    platformWorkloadTokenPromise ??= Promise.resolve().then(() => (
+                        typeof request.__canonicalVercelOidcToken === "string"
+                            && request.__canonicalVercelOidcToken.trim()
+                            ? request.__canonicalVercelOidcToken.trim()
+                            : dependencies.workloadToken()
+                    ));
+                    return platformWorkloadTokenPromise;
+                },
             };
+            const current = await actorFor({ headers: { authorization } }, requestDependencies);
+            await requestDependencies.workloadToken();
             clearPrivilegedCallerHeaders(request);
             if (request.method !== "POST") {
                 response.setHeader("Allow", MCP_ALLOWED_METHODS);
@@ -1027,3 +1075,4 @@ async function handlePandoraMcp(request, response) {
     if (!defaultHandler) defaultHandler = createPandoraMcpHandler();
     return defaultHandler(request, response);
 }
+
