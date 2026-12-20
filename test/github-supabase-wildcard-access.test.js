@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildToolConfiguration } = require('../dist/runtime/service-config.js');
 const { executeTool } = require('../dist/runtime/tool-catalog.js');
+const { prepareProviderResult } = require('../dist/runtime/provider-result-contract.js');
 const { GitHubApiError } = require('../dist/tools/github.js');
 
 const oidc = 'o'.repeat(42);
@@ -121,6 +122,82 @@ test('GitHub owner wildcard besfeng23/* routes Nomothea (case-insensitive) via i
     );
 });
 
+test('github.list-repositories compacts verbose installation repos within provider-result byte limit and honors perPage', async t => {
+    const env = { VERCEL_ENV: 'production', MCPMASTER_GITHUB_ACCOUNT_ID: 'github-primary', MCPMASTER_BREAK_GLASS_MUTATIONS: 'false' };
+    for (const [key, value] of Object.entries(env)) {
+        const old = process.env[key];
+        process.env[key] = value;
+        t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+    }
+
+    const account = {
+        id: 'github-primary',
+        label: 'Primary',
+        token: primaryToken,
+        allowMutations: false,
+        allowedRepositories: ['besfeng23/*'],
+        grantedScopes: ['repositories:read'],
+    };
+
+    const verboseRepos = Array.from({ length: 60 }, (_, index) => ({
+        id: 1000 + index,
+        name: `repo-${index}`,
+        full_name: `besfeng23/repo-${index}`,
+        private: index % 2 === 0,
+        html_url: `https://github.com/besfeng23/repo-${index}`,
+        default_branch: 'main',
+        language: 'JavaScript',
+        updated_at: '2026-12-20T00:00:00Z',
+        owner: {
+            login: 'besfeng23',
+            id: 136943241,
+            type: 'User',
+            followers_url: 'https://api.github.com/users/besfeng23/followers/' + 'x'.repeat(2000),
+        },
+        forks_url: 'https://api.github.com/repos/besfeng23/repo/forks/' + 'y'.repeat(3000),
+        permissions: { admin: true, push: true, pull: true },
+    }));
+
+    t.mock.method(globalThis, 'fetch', async (url) => {
+        if (String(url).endsWith('/functions/v1/mcpmaster-supabase-control')) {
+            return Response.json({ ok: true, accounts: [account] });
+        }
+        if (String(url) === 'https://api.vercel.com/v1/connect/token/github%2Fpandora') {
+            return Response.json({
+                connector: { uid: 'github/pandora' },
+                installationId: '173093145',
+                token: installationToken,
+                expiresAt: Date.now() + 120000,
+            });
+        }
+        if (String(url).startsWith('https://api.github.com/users/besfeng23/repos')) {
+            return Response.json([]);
+        }
+        if (String(url).startsWith('https://api.github.com/installation/repositories')) {
+            return Response.json({ total_count: verboseRepos.length, repositories: verboseRepos });
+        }
+        return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+    });
+
+    const allResult = await executeTool(
+        'github.list-repositories',
+        { owner: 'besfeng23' },
+        await buildToolConfiguration('github.list-repositories', { vercelOidcToken: oidc }),
+    );
+    assert.equal(allResult.length, 60);
+    assert.equal(Object.hasOwn(allResult[0], 'forks_url'), false);
+    assert.equal(allResult[0].owner.login, 'besfeng23');
+    assert.doesNotThrow(() => prepareProviderResult(allResult));
+
+    const limitedResult = await executeTool(
+        'github.list-repositories',
+        { owner: 'besfeng23', perPage: 10 },
+        await buildToolConfiguration('github.list-repositories', { vercelOidcToken: oidc }),
+    );
+    assert.equal(limitedResult.length, 10);
+    assert.doesNotThrow(() => prepareProviderResult(limitedResult));
+});
+
 test('Supabase wildcard * allows all orgs and projects for list-projects, get-auth-security-config, and read-project-api', async t => {
     const supaConfig = {
         supabase: {
@@ -128,7 +205,7 @@ test('Supabase wildcard * allows all orgs and projects for list-projects, get-au
                 id: 'calibugan',
                 label: 'Supabase Account — Calibugan',
                 authMode: 'pat',
-                token: 'sbp_test_token_placeholder_only',
+                token: '[REDACTED]',
                 allowMutations: true,
                 allowedOrganizationSlugs: ['*'],
                 allowedProjectRefs: ['upvrrdllwmcrpugwwibi', '*'],

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { getToolManifest } = require("../dist/runtime/tool-manifest.js");
 const { classifyToolRisk, requiresApproval } = require("../dist/runtime/tool-policy.js");
 const { toolRegistry, executeTool } = require("../dist/runtime/tool-catalog.js");
+const { prepareProviderResult } = require("../dist/runtime/provider-result-contract.js");
 
 test("github.read-repo-bundle is registered as read-only without approval gate", () => {
     const manifest = getToolManifest("github.read-repo-bundle");
@@ -99,6 +100,56 @@ test("github.read-repo-bundle fetches tree and decodes UTF-8 files while skippin
     assert.equal(result.files[1].skipped, "binary");
     assert.equal(result.files[2].ok, false);
     assert.equal(result.files[2].status, 404);
+    assert.doesNotThrow(() => prepareProviderResult(result));
+});
+
+test("github.read-repo-bundle omits undefined tree prefix and directory size for provider-result contract", async () => {
+    const fetchFn = async (url) => {
+        if (url.includes("/git/trees/")) {
+            return {
+                ok: true,
+                status: 200,
+                text: async () => JSON.stringify({
+                    sha: "tree-sha",
+                    truncated: false,
+                    tree: [
+                        { path: "src", type: "tree", sha: "d1" },
+                        { path: "src/app.js", type: "blob", size: 20, sha: "a1" },
+                    ],
+                }),
+            };
+        }
+        return {
+            ok: false,
+            status: 404,
+            text: async () => JSON.stringify({ message: "Not Found" }),
+        };
+    };
+
+    const result = await executeTool(
+        "github.read-repo-bundle",
+        {
+            owner: "besfeng23",
+            repo: "pandoras-box",
+            includeTree: true,
+        },
+        {
+            github: {
+                id: "github-primary",
+                token: "test-token",
+                baseUrl: "https://api.github.com",
+                allowMutations: false,
+                allowedRepositories: ["besfeng23/pandoras-box"],
+                grantedScopes: ["repositories:read"],
+                fetchFn,
+            },
+        }
+    );
+
+    assert.equal(Object.hasOwn(result.tree, "prefix"), false);
+    assert.equal(Object.hasOwn(result.tree.entries[0], "size"), false);
+    assert.equal(result.tree.entries[1].size, 20);
+    assert.doesNotThrow(() => prepareProviderResult(result));
 });
 
 test("github.read-repo-bundle rejects path traversal", async () => {

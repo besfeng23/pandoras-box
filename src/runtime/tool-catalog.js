@@ -209,14 +209,69 @@ function repositoryFromApiUrl(value) {
     const match = value.match(/^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)(?:\/|$)/i);
     return match?.[1];
 }
-function filterGitHubResult(toolName, result, configuration) {
+function compactGitHubRepository(repository) {
+    const summary = {};
+    const scalarKeys = [
+        'id',
+        'name',
+        'full_name',
+        'private',
+        'visibility',
+        'description',
+        'html_url',
+        'homepage',
+        'default_branch',
+        'language',
+        'archived',
+        'disabled',
+        'fork',
+        'open_issues_count',
+        'stargazers_count',
+        'forks_count',
+        'size',
+        'created_at',
+        'updated_at',
+        'pushed_at',
+    ];
+    for (const key of scalarKeys) {
+        if (repository[key] !== undefined && repository[key] !== null) {
+            summary[key] = repository[key];
+        }
+    }
+    if (repository.owner && typeof repository.owner === 'object' && typeof repository.owner.login === 'string') {
+        summary.owner = {
+            login: repository.owner.login,
+            ...(typeof repository.owner.id === 'number' ? { id: repository.owner.id } : {}),
+            ...(typeof repository.owner.type === 'string' ? { type: repository.owner.type } : {}),
+        };
+    }
+    if (repository.permissions && typeof repository.permissions === 'object' && !Array.isArray(repository.permissions)) {
+        const permissions = {};
+        for (const [permKey, permValue] of Object.entries(repository.permissions)) {
+            if (typeof permValue === 'boolean') {
+                permissions[permKey] = permValue;
+            }
+        }
+        if (Object.keys(permissions).length > 0) {
+            summary.permissions = permissions;
+        }
+    }
+    return summary;
+}
+function filterGitHubResult(toolName, result, configuration, args = {}) {
     const isAllowed = allowedRepositoryMatcher(configuration);
     const repositoryAllowed = (fullName) => (typeof fullName === 'string'
         && isAllowed(fullName)
         && (0, source_authority_js_1.isOperationalRepository)(fullName));
     if (toolName === 'github.list-repositories' && Array.isArray(result)) {
-        return result.filter((repository) => (repository && typeof repository === 'object'
-            && repositoryAllowed(repository.full_name)));
+        const filtered = result
+            .filter((repository) => (repository && typeof repository === 'object'
+            && repositoryAllowed(repository.full_name)))
+            .map(compactGitHubRepository);
+        const requestedLimit = Number.isInteger(args?.perPage) && args.perPage > 0
+            ? Math.min(args.perPage, 100)
+            : 100;
+        return filtered.slice(0, requestedLimit);
     }
     if (toolName === 'github.search-repositories' && result && typeof result === 'object') {
         const record = result;
@@ -318,7 +373,7 @@ async function executeTool(toolName, args, configuration) {
                 // Keep catalog listing if installation listing fails.
             }
         }
-        return (0, result_redaction_js_1.redactSensitiveResult)(filterGitHubResult(toolName, result, typedConfiguration));
+        return (0, result_redaction_js_1.redactSensitiveResult)(filterGitHubResult(toolName, result, typedConfiguration, args));
     }
     if (definition.handler === 'memory') {
         const memoryConfiguration = resolvedConfiguration.memory;

@@ -154,8 +154,8 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
                 name: entry.name,
                 path: entry.path,
                 type: entry.type,
-                size: entry.size,
-                sha: entry.sha,
+                ...(typeof entry.size === 'number' ? { size: entry.size } : {}),
+                ...(typeof entry.sha === 'string' ? { sha: entry.sha } : {}),
             })),
             truncated: payload.length > 200,
         };
@@ -168,17 +168,18 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
             path: normalizedPath,
             ok: true,
             type: payload.type || 'unknown',
-            sha: payload.sha,
-            size: payload.size,
+            ...(typeof payload.sha === 'string' ? { sha: payload.sha } : {}),
+            ...(typeof payload.size === 'number' ? { size: payload.size } : {}),
         };
     }
     const declaredSize = typeof payload.size === 'number' ? payload.size : 0;
+    const shaField = typeof payload.sha === 'string' ? { sha: payload.sha } : {};
     if (declaredSize > maxFileBytes) {
         return {
             path: normalizedPath,
             ok: true,
             type: 'file',
-            sha: payload.sha,
+            ...shaField,
             size: declaredSize,
             skipped: 'too_large',
         };
@@ -188,7 +189,7 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
             path: normalizedPath,
             ok: true,
             type: 'file',
-            sha: payload.sha,
+            ...shaField,
             size: declaredSize,
             skipped: 'unsupported_encoding',
         };
@@ -199,7 +200,7 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
             path: normalizedPath,
             ok: true,
             type: 'file',
-            sha: payload.sha,
+            ...shaField,
             size: rawBuffer.byteLength,
             skipped: 'too_large',
         };
@@ -209,7 +210,7 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
             path: normalizedPath,
             ok: true,
             type: 'file',
-            sha: payload.sha,
+            ...shaField,
             size: rawBuffer.byteLength,
             skipped: 'binary',
         };
@@ -218,7 +219,7 @@ async function fetchOnePath(baseUrl, owner, repo, ref, normalizedPath, maxFileBy
         path: normalizedPath,
         ok: true,
         type: 'file',
-        sha: payload.sha,
+        ...shaField,
         size: rawBuffer.byteLength,
         encoding: 'utf-8',
         _decodedText: rawBuffer.toString('utf8'),
@@ -272,13 +273,13 @@ async function executeGitHubBundleTool(toolName, args, configuration) {
             const entries = filtered.slice(0, maxTreeEntries).map((item) => ({
                 path: item.path,
                 type: item.type,
-                size: item.size,
-                sha: item.sha,
+                ...(typeof item.size === 'number' ? { size: item.size } : {}),
+                ...(typeof item.sha === 'string' ? { sha: item.sha } : {}),
             }));
             treeResult = {
                 ok: true,
-                sha: response.data?.sha,
-                prefix: treePrefix || undefined,
+                ...(typeof response.data?.sha === 'string' ? { sha: response.data.sha } : {}),
+                ...(treePrefix ? { prefix: treePrefix } : {}),
                 totalMatched: filtered.length,
                 returned: entries.length,
                 truncated: Boolean(response.data?.truncated) || filtered.length > maxTreeEntries,
