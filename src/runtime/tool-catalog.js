@@ -7,6 +7,9 @@ exports.executeTool = executeTool;
 const github_js_1 = require("../tools/github.js");
 const github_bundle_js_1 = require("../tools/github-bundle.js");
 const flutterflow_js_1 = require("../tools/flutterflow.js");
+const vercel_js_1 = require("../tools/vercel.js");
+const posthog_js_1 = require("../tools/posthog.js");
+const google_analytics_js_1 = require("../tools/google-analytics.js");
 const memory_js_1 = require("../tools/memory.js");
 const provider_api_js_1 = require("../tools/provider-api.js");
 const supabase_auth_security_js_1 = require("../tools/supabase-auth-security.js");
@@ -48,6 +51,15 @@ const memoryDefinitions = {
 const flutterFlowDefinitions = {
     ...flutterflow_js_1.flutterFlowTools,
 };
+const vercelDefinitions = {
+    ...vercel_js_1.vercelTools,
+};
+const posthogDefinitions = {
+    ...posthog_js_1.posthogTools,
+};
+const googleAnalyticsDefinitions = {
+    ...google_analytics_js_1.googleAnalyticsTools,
+};
 function buildRegistry(handler, definitions) {
     return Object.fromEntries(Object.entries(definitions).map(([name, definition]) => {
         const tool = (0, tool_manifest_js_1.getToolManifest)(name);
@@ -68,10 +80,16 @@ const githubRegistry = buildRegistry('github', githubDefinitions);
 const supabaseRegistry = buildRegistry('supabase', supabaseDefinitions);
 const memoryRegistry = buildRegistry('memory', memoryDefinitions);
 const flutterFlowRegistry = buildRegistry('flutterflow', flutterFlowDefinitions);
+const vercelRegistry = buildRegistry('vercel', vercelDefinitions);
+const posthogRegistry = buildRegistry('posthog', posthogDefinitions);
+const googleAnalyticsRegistry = buildRegistry('google_analytics', googleAnalyticsDefinitions);
 exports.toolRegistry = Object.freeze({
     ...githubRegistry,
     ...supabaseRegistry,
     ...flutterFlowRegistry,
+    ...vercelRegistry,
+    ...posthogRegistry,
+    ...googleAnalyticsRegistry,
     ...memoryRegistry,
 });
 const registeredNames = new Set(Object.keys(exports.toolRegistry));
@@ -141,7 +159,7 @@ function assertGitHubAccess(definition, args, configuration) {
         }
     }
 }
-function selectedSupabaseAccount(configuration, args) {
+function selectedAccount(configuration, args) {
     const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
     if (!accountId)
         return undefined;
@@ -153,11 +171,25 @@ function assertSupabaseAccess(definition, args, configuration) {
     const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
     if (!accountId)
         throw localPolicyDenial('Supabase operation requires an explicit accountId');
-    const account = selectedSupabaseAccount(configuration, args);
+    const account = selectedAccount(configuration, args);
     if (!account)
         throw localPolicyDenial(`Unknown Supabase account: ${accountId}`);
     if (definition.manifest.mutation && !account.allowMutations) {
         throw localPolicyDenial(`Mutations are disabled for Supabase account ${account.id}`);
+    }
+    assertRequiredScopes(definition, account.grantedScopes);
+}
+function assertMultiAccountProviderAccess(providerLabel, listToolName, definition, args, configuration) {
+    if (definition.manifest.name === listToolName)
+        return;
+    const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
+    if (!accountId)
+        throw localPolicyDenial(`${providerLabel} operation requires an explicit accountId`);
+    const account = selectedAccount(configuration, args);
+    if (!account)
+        throw localPolicyDenial(`Unknown ${providerLabel} account: ${accountId}`);
+    if (definition.manifest.mutation && !account.allowMutations) {
+        throw localPolicyDenial(`Mutations are disabled for ${providerLabel} account ${account.id}`);
     }
     assertRequiredScopes(definition, account.grantedScopes);
 }
@@ -179,19 +211,13 @@ function assertMemoryAccess(definition, args, configuration) {
         }
     }
 }
-function selectedFlutterFlowAccount(configuration, args) {
-    const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
-    if (!accountId)
-        return undefined;
-    return configuration.accounts.find((candidate) => candidate.id === accountId);
-}
 function assertFlutterFlowAccess(definition, args, configuration) {
     if (definition.manifest.name === 'flutterflow.list-accounts')
         return;
     const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
     if (!accountId)
         throw localPolicyDenial('FlutterFlow operation requires an explicit accountId');
-    const account = selectedFlutterFlowAccount(configuration, args);
+    const account = selectedAccount(configuration, args);
     if (!account)
         throw localPolicyDenial(`Unknown FlutterFlow account: ${accountId}`);
     if (account.baseUrl !== 'https://api.flutterflow.io/v2') {
@@ -419,6 +445,33 @@ async function executeTool(toolName, args, configuration) {
         assertFlutterFlowAccess(definition, args, typedConfiguration);
         (0, tool_manifest_js_1.assertHighImpactPolicy)(toolName, args);
         return (0, result_redaction_js_1.redactSensitiveResult)(await (0, flutterflow_js_1.executeFlutterFlowTool)(toolName, args, typedConfiguration));
+    }
+    if (definition.handler === 'vercel') {
+        const vercelConfiguration = resolvedConfiguration.vercel;
+        if (!vercelConfiguration || typeof vercelConfiguration !== 'object') {
+            throw new Error('Vercel configuration is missing');
+        }
+        assertMultiAccountProviderAccess('Vercel', 'vercel.list-accounts', definition, args, vercelConfiguration);
+        (0, tool_manifest_js_1.assertHighImpactPolicy)(toolName, args);
+        return (0, result_redaction_js_1.redactSensitiveResult)(await (0, vercel_js_1.executeVercelTool)(toolName, args, vercelConfiguration));
+    }
+    if (definition.handler === 'posthog') {
+        const posthogConfiguration = resolvedConfiguration.posthog;
+        if (!posthogConfiguration || typeof posthogConfiguration !== 'object') {
+            throw new Error('PostHog configuration is missing');
+        }
+        assertMultiAccountProviderAccess('PostHog', 'posthog.list-accounts', definition, args, posthogConfiguration);
+        (0, tool_manifest_js_1.assertHighImpactPolicy)(toolName, args);
+        return (0, result_redaction_js_1.redactSensitiveResult)(await (0, posthog_js_1.executePostHogTool)(toolName, args, posthogConfiguration));
+    }
+    if (definition.handler === 'google_analytics') {
+        const gaConfiguration = resolvedConfiguration.google_analytics;
+        if (!gaConfiguration || typeof gaConfiguration !== 'object') {
+            throw new Error('Google Analytics configuration is missing');
+        }
+        assertMultiAccountProviderAccess('Google Analytics', 'ga.list-accounts', definition, args, gaConfiguration);
+        (0, tool_manifest_js_1.assertHighImpactPolicy)(toolName, args);
+        return (0, result_redaction_js_1.redactSensitiveResult)(await (0, google_analytics_js_1.executeGoogleAnalyticsTool)(toolName, args, gaConfiguration));
     }
     const supabaseConfiguration = resolvedConfiguration.supabase;
     if (!supabaseConfiguration || typeof supabaseConfiguration !== 'object') {

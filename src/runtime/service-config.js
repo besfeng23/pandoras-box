@@ -27,6 +27,8 @@ const PANDORA_MCP_SUPABASE_PUBLISHABLE_KEY_ENV = 'MCPMASTER_PANDORA_MCP_SUPABASE
 const PANDORA_MCP_ORGANIZATION_ID = '2270b266-59da-4c39-bfd9-9f8d08352af0';
 const PANDORA_MCP_MEMBERSHIP_TABLE = 'pandora_mcp_memberships';
 const FLUTTERFLOW_API_ORIGIN = 'https://api.flutterflow.io/v2';
+const VERCEL_API_ORIGIN = 'https://api.vercel.com';
+const ALLOWED_POSTHOG_HOSTS = new Set(['https://us.posthog.com', 'https://eu.posthog.com', 'https://app.posthog.com']);
 /**
  * Legacy deployment retired by the same decision. It is quarantined rather
  * than merely non-default: MCPMaster and Pandora's-Box traffic must never
@@ -333,7 +335,215 @@ function buildFlutterFlowEnvironmentConfiguration() {
         maxResponseBytes: boundedIntegerEnvironment('flutterflow', 'FLUTTERFLOW_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
     };
 }
-function sanitizeProviderConnections(github, supabase, flutterflow) {
+function buildVercelEnvironmentConfiguration(allowEmpty = false) {
+    const raw = process.env.VERCEL_ACCOUNTS_JSON?.trim();
+    if (!raw) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('vercel', 'VERCEL_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('vercel', 'VERCEL_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('vercel', ['VERCEL_ACCOUNTS_JSON']);
+    }
+    let definitions;
+    try {
+        definitions = JSON.parse(raw);
+    }
+    catch {
+        throw new MissingConfigurationError('vercel', ['valid VERCEL_ACCOUNTS_JSON']);
+    }
+    if (!Array.isArray(definitions) || definitions.length === 0) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('vercel', 'VERCEL_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('vercel', 'VERCEL_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('vercel', ['non-empty VERCEL_ACCOUNTS_JSON']);
+    }
+    const accounts = definitions.map((definition) => {
+        if (!definition
+            || typeof definition !== 'object'
+            || Array.isArray(definition)
+            || typeof definition.id !== 'string'
+            || typeof definition.label !== 'string'
+            || typeof definition.tokenEnv !== 'string'
+            || !/^VERCEL_[A-Z0-9_]{1,96}$/.test(definition.tokenEnv)) {
+            throw new MissingConfigurationError('vercel', [
+                'VERCEL_ACCOUNTS_JSON entries with id, label, and a VERCEL_* tokenEnv',
+            ]);
+        }
+        const baseUrl = definition.baseUrl || VERCEL_API_ORIGIN;
+        if (baseUrl !== VERCEL_API_ORIGIN) {
+            throw new MissingConfigurationError('vercel', [`baseUrl exactly equal to ${VERCEL_API_ORIGIN}`]);
+        }
+        return {
+            id: definition.id,
+            label: definition.label,
+            authMode: 'api_token',
+            token: requiredEnvironmentValue('vercel', definition.tokenEnv),
+            baseUrl,
+            ...(typeof definition.defaultTeamId === 'string' && definition.defaultTeamId.trim()
+                ? { defaultTeamId: definition.defaultTeamId.trim() }
+                : {}),
+            allowedTeamIds: Array.isArray(definition.allowedTeamIds) && definition.allowedTeamIds.length > 0
+                ? definition.allowedTeamIds
+                : ['*'],
+            allowMutations: definition.allowMutations === true,
+            grantedScopes: Array.isArray(definition.grantedScopes)
+                ? definition.grantedScopes
+                : ['vercel:read', ...(definition.allowMutations === true ? ['vercel:write'] : [])],
+        };
+    });
+    return {
+        accounts,
+        timeoutMs: boundedIntegerEnvironment('vercel', 'VERCEL_API_TIMEOUT_MS', 15000, 250, 30000),
+        maxResponseBytes: boundedIntegerEnvironment('vercel', 'VERCEL_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+    };
+}
+function buildPostHogEnvironmentConfiguration(allowEmpty = false) {
+    const raw = process.env.POSTHOG_ACCOUNTS_JSON?.trim();
+    if (!raw) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('posthog', 'POSTHOG_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('posthog', 'POSTHOG_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('posthog', ['POSTHOG_ACCOUNTS_JSON']);
+    }
+    let definitions;
+    try {
+        definitions = JSON.parse(raw);
+    }
+    catch {
+        throw new MissingConfigurationError('posthog', ['valid POSTHOG_ACCOUNTS_JSON']);
+    }
+    if (!Array.isArray(definitions) || definitions.length === 0) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('posthog', 'POSTHOG_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('posthog', 'POSTHOG_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('posthog', ['non-empty POSTHOG_ACCOUNTS_JSON']);
+    }
+    const accounts = definitions.map((definition) => {
+        if (!definition
+            || typeof definition !== 'object'
+            || Array.isArray(definition)
+            || typeof definition.id !== 'string'
+            || typeof definition.label !== 'string'
+            || typeof definition.tokenEnv !== 'string'
+            || !/^POSTHOG_[A-Z0-9_]{1,96}$/.test(definition.tokenEnv)) {
+            throw new MissingConfigurationError('posthog', [
+                'POSTHOG_ACCOUNTS_JSON entries with id, label, and a POSTHOG_* tokenEnv',
+            ]);
+        }
+        const host = definition.host || 'https://us.posthog.com';
+        if (!ALLOWED_POSTHOG_HOSTS.has(host)) {
+            throw new MissingConfigurationError('posthog', [
+                'host in https://us.posthog.com, https://eu.posthog.com, or https://app.posthog.com',
+            ]);
+        }
+        return {
+            id: definition.id,
+            label: definition.label,
+            authMode: 'personal_api_key',
+            token: requiredEnvironmentValue('posthog', definition.tokenEnv),
+            host,
+            ...(definition.defaultProjectId !== undefined && String(definition.defaultProjectId).trim()
+                ? { defaultProjectId: String(definition.defaultProjectId).trim() }
+                : {}),
+            allowedProjectIds: Array.isArray(definition.allowedProjectIds) && definition.allowedProjectIds.length > 0
+                ? definition.allowedProjectIds.map((entry) => String(entry).trim())
+                : ['*'],
+            allowMutations: definition.allowMutations === true,
+            grantedScopes: Array.isArray(definition.grantedScopes)
+                ? definition.grantedScopes
+                : ['posthog:read', ...(definition.allowMutations === true ? ['posthog:write'] : [])],
+        };
+    });
+    return {
+        accounts,
+        timeoutMs: boundedIntegerEnvironment('posthog', 'POSTHOG_API_TIMEOUT_MS', 15000, 250, 30000),
+        maxResponseBytes: boundedIntegerEnvironment('posthog', 'POSTHOG_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+    };
+}
+function buildGoogleAnalyticsEnvironmentConfiguration(allowEmpty = false) {
+    const raw = process.env.GA_ACCOUNTS_JSON?.trim();
+    if (!raw) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('google_analytics', 'GA_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('google_analytics', 'GA_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('google_analytics', ['GA_ACCOUNTS_JSON']);
+    }
+    let definitions;
+    try {
+        definitions = JSON.parse(raw);
+    }
+    catch {
+        throw new MissingConfigurationError('google_analytics', ['valid GA_ACCOUNTS_JSON']);
+    }
+    if (!Array.isArray(definitions) || definitions.length === 0) {
+        if (allowEmpty) {
+            return {
+                accounts: [],
+                timeoutMs: boundedIntegerEnvironment('google_analytics', 'GA_API_TIMEOUT_MS', 15000, 250, 30000),
+                maxResponseBytes: boundedIntegerEnvironment('google_analytics', 'GA_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+            };
+        }
+        throw new MissingConfigurationError('google_analytics', ['non-empty GA_ACCOUNTS_JSON']);
+    }
+    const accounts = definitions.map((definition) => {
+        const credEnv = definition?.credentialEnv || definition?.tokenEnv;
+        if (!definition
+            || typeof definition !== 'object'
+            || Array.isArray(definition)
+            || typeof definition.id !== 'string'
+            || typeof definition.label !== 'string'
+            || typeof credEnv !== 'string'
+            || !/^(?:GA|GOOGLE_ANALYTICS)_[A-Z0-9_]{1,96}$/.test(credEnv)) {
+            throw new MissingConfigurationError('google_analytics', [
+                'GA_ACCOUNTS_JSON entries with id, label, and a GA_* or GOOGLE_ANALYTICS_* credentialEnv',
+            ]);
+        }
+        const authMode = ['service_account', 'oauth_refresh', 'bearer'].includes(definition.authMode)
+            ? definition.authMode
+            : 'service_account';
+        return {
+            id: definition.id,
+            label: definition.label,
+            authMode,
+            credential: requiredEnvironmentValue('google_analytics', credEnv),
+            ...(definition.defaultPropertyId !== undefined && String(definition.defaultPropertyId).trim()
+                ? { defaultPropertyId: String(definition.defaultPropertyId).trim() }
+                : {}),
+            allowedPropertyIds: Array.isArray(definition.allowedPropertyIds) && definition.allowedPropertyIds.length > 0
+                ? definition.allowedPropertyIds.map((entry) => String(entry).trim())
+                : ['*'],
+            allowMutations: definition.allowMutations === true,
+            grantedScopes: Array.isArray(definition.grantedScopes)
+                ? definition.grantedScopes
+                : ['ga:read', ...(definition.allowMutations === true ? ['ga:write'] : [])],
+        };
+    });
+    return {
+        accounts,
+        timeoutMs: boundedIntegerEnvironment('google_analytics', 'GA_API_TIMEOUT_MS', 15000, 250, 30000),
+        maxResponseBytes: boundedIntegerEnvironment('google_analytics', 'GA_API_MAX_RESPONSE_BYTES', 1000000, 1024, 2000000),
+    };
+}
+function sanitizeProviderConnections(github, supabase, flutterflow, extras = {}) {
     return [
         {
             id: github.id,
@@ -396,6 +606,48 @@ function sanitizeProviderConnections(github, supabase, flutterflow) {
                 projects: [...account.allowedProjectIds],
             },
         })),
+        ...(extras.vercel?.accounts || []).map((account) => ({
+            id: account.id,
+            provider: 'vercel',
+            label: account.label,
+            account: account.id,
+            mutations: account.allowMutations,
+            scopes: [...(account.grantedScopes || [])],
+            targets: {
+                accounts: [account.id],
+                repositories: [],
+                organizations: [...account.allowedTeamIds],
+                projects: [],
+            },
+        })),
+        ...(extras.posthog?.accounts || []).map((account) => ({
+            id: account.id,
+            provider: 'posthog',
+            label: account.label,
+            account: account.id,
+            mutations: account.allowMutations,
+            scopes: [...(account.grantedScopes || [])],
+            targets: {
+                accounts: [account.id],
+                repositories: [],
+                organizations: [],
+                projects: [...account.allowedProjectIds],
+            },
+        })),
+        ...(extras.googleAnalytics?.accounts || []).map((account) => ({
+            id: account.id,
+            provider: 'google_analytics',
+            label: account.label,
+            account: account.id,
+            mutations: account.allowMutations,
+            scopes: [...(account.grantedScopes || [])],
+            targets: {
+                accounts: [account.id],
+                repositories: [],
+                organizations: [],
+                projects: [...account.allowedPropertyIds],
+            },
+        })),
     ];
 }
 async function buildProviderConnectionMetadata(context = {}) {
@@ -413,7 +665,41 @@ async function buildProviderConnectionMetadata(context = {}) {
                 throw error;
         }
     }
-    return sanitizeProviderConnections(github, supabase, flutterflow);
+    let vercel;
+    if (process.env.VERCEL_ACCOUNTS_JSON?.trim()) {
+        try {
+            vercel = buildVercelEnvironmentConfiguration();
+        }
+        catch (error) {
+            if (!(error instanceof MissingConfigurationError))
+                throw error;
+        }
+    }
+    let posthog;
+    if (process.env.POSTHOG_ACCOUNTS_JSON?.trim()) {
+        try {
+            posthog = buildPostHogEnvironmentConfiguration();
+        }
+        catch (error) {
+            if (!(error instanceof MissingConfigurationError))
+                throw error;
+        }
+    }
+    let googleAnalytics;
+    if (process.env.GA_ACCOUNTS_JSON?.trim()) {
+        try {
+            googleAnalytics = buildGoogleAnalyticsEnvironmentConfiguration();
+        }
+        catch (error) {
+            if (!(error instanceof MissingConfigurationError))
+                throw error;
+        }
+    }
+    return sanitizeProviderConnections(github, supabase, flutterflow, {
+        vercel,
+        posthog,
+        googleAnalytics,
+    });
 }
 function memoryNamespaces() {
     const configured = commaSeparatedEnvironment('PANDORA_MEMORY_ALLOWED_NAMESPACES');
@@ -590,6 +876,15 @@ async function buildToolConfiguration(toolName, context = {}) {
     if (entry.handler === 'flutterflow') {
         return { flutterflow: buildFlutterFlowEnvironmentConfiguration() };
     }
+    if (entry.handler === 'vercel') {
+        return { vercel: buildVercelEnvironmentConfiguration(toolName === 'vercel.list-accounts') };
+    }
+    if (entry.handler === 'posthog') {
+        return { posthog: buildPostHogEnvironmentConfiguration(toolName === 'posthog.list-accounts') };
+    }
+    if (entry.handler === 'google_analytics') {
+        return { google_analytics: buildGoogleAnalyticsEnvironmentConfiguration(toolName === 'ga.list-accounts') };
+    }
     const supabase = await buildSupabaseConfiguration(context);
     return {
         supabase: {
@@ -639,6 +934,18 @@ function inspectToolConfiguration(toolName) {
                 };
             }
             buildFlutterFlowEnvironmentConfiguration();
+            return { configured: true, missing: [] };
+        }
+        if (entry.handler === 'vercel') {
+            buildVercelEnvironmentConfiguration(false);
+            return { configured: true, missing: [] };
+        }
+        if (entry.handler === 'posthog') {
+            buildPostHogEnvironmentConfiguration(false);
+            return { configured: true, missing: [] };
+        }
+        if (entry.handler === 'google_analytics') {
+            buildGoogleAnalyticsEnvironmentConfiguration(false);
             return { configured: true, missing: [] };
         }
         if (process.env.SUPABASE_ACCOUNTS_JSON?.trim()) {

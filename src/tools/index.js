@@ -4,7 +4,7 @@
 // Adapters are exported only after contract tests, credential validation,
 // account isolation, explicit risk classification, and response redaction.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.redactSensitiveResult = exports.toolManifests = exports.highImpactReason = exports.getToolManifest = exports.expectedConfirmation = exports.assertManifestConfirmation = exports.assertHighImpactPolicy = exports.toolRegistry = exports.getRuntimeToolDefinition = exports.getAllTools = exports.executeTool = exports.supabaseProviderApiTools = exports.githubProviderApiTools = exports.executeSupabaseProviderApiTool = exports.executeGitHubProviderApiTool = exports.flutterFlowTools = exports.executeFlutterFlowTool = exports.FlutterFlowMCPServer = exports.memoryTools = exports.executeMemoryTool = exports.PandoraMemoryMCPServer = exports.supabaseAuthSecurityTools = exports.executeSupabaseAuthSecurityTool = exports.SupabaseAuthSecurityServer = exports.supabaseTools = exports.executeSupabaseTool = exports.SupabaseMCPServer = exports.githubBundleTools = exports.executeGitHubBundleTool = exports.githubTools = exports.executeGitHubTool = exports.GitHubMCPServer = void 0;
+exports.redactSensitiveResult = exports.toolManifests = exports.highImpactReason = exports.getToolManifest = exports.expectedConfirmation = exports.assertManifestConfirmation = exports.assertHighImpactPolicy = exports.toolRegistry = exports.getRuntimeToolDefinition = exports.getAllTools = exports.executeTool = exports.supabaseProviderApiTools = exports.githubProviderApiTools = exports.executeSupabaseProviderApiTool = exports.executeGitHubProviderApiTool = exports.googleAnalyticsTools = exports.executeGoogleAnalyticsTool = exports.GoogleAnalyticsMCPServer = exports.posthogTools = exports.executePostHogTool = exports.PostHogMCPServer = exports.vercelTools = exports.executeVercelTool = exports.VercelMCPServer = exports.flutterFlowTools = exports.executeFlutterFlowTool = exports.FlutterFlowMCPServer = exports.memoryTools = exports.executeMemoryTool = exports.PandoraMemoryMCPServer = exports.supabaseAuthSecurityTools = exports.executeSupabaseAuthSecurityTool = exports.SupabaseAuthSecurityServer = exports.supabaseTools = exports.executeSupabaseTool = exports.SupabaseMCPServer = exports.githubBundleTools = exports.executeGitHubBundleTool = exports.githubTools = exports.executeGitHubTool = exports.GitHubMCPServer = void 0;
 var github_1 = require("./github");
 Object.defineProperty(exports, "GitHubMCPServer", { enumerable: true, get: function () { return github_1.GitHubMCPServer; } });
 Object.defineProperty(exports, "executeGitHubTool", { enumerable: true, get: function () { return github_1.executeGitHubTool; } });
@@ -28,6 +28,18 @@ var flutterflow_1 = require("./flutterflow");
 Object.defineProperty(exports, "FlutterFlowMCPServer", { enumerable: true, get: function () { return flutterflow_1.FlutterFlowMCPServer; } });
 Object.defineProperty(exports, "executeFlutterFlowTool", { enumerable: true, get: function () { return flutterflow_1.executeFlutterFlowTool; } });
 Object.defineProperty(exports, "flutterFlowTools", { enumerable: true, get: function () { return flutterflow_1.flutterFlowTools; } });
+var vercel_1 = require("./vercel");
+Object.defineProperty(exports, "VercelMCPServer", { enumerable: true, get: function () { return vercel_1.VercelMCPServer; } });
+Object.defineProperty(exports, "executeVercelTool", { enumerable: true, get: function () { return vercel_1.executeVercelTool; } });
+Object.defineProperty(exports, "vercelTools", { enumerable: true, get: function () { return vercel_1.vercelTools; } });
+var posthog_1 = require("./posthog");
+Object.defineProperty(exports, "PostHogMCPServer", { enumerable: true, get: function () { return posthog_1.PostHogMCPServer; } });
+Object.defineProperty(exports, "executePostHogTool", { enumerable: true, get: function () { return posthog_1.executePostHogTool; } });
+Object.defineProperty(exports, "posthogTools", { enumerable: true, get: function () { return posthog_1.posthogTools; } });
+var google_analytics_1 = require("./google-analytics");
+Object.defineProperty(exports, "GoogleAnalyticsMCPServer", { enumerable: true, get: function () { return google_analytics_1.GoogleAnalyticsMCPServer; } });
+Object.defineProperty(exports, "executeGoogleAnalyticsTool", { enumerable: true, get: function () { return google_analytics_1.executeGoogleAnalyticsTool; } });
+Object.defineProperty(exports, "googleAnalyticsTools", { enumerable: true, get: function () { return google_analytics_1.googleAnalyticsTools; } });
 var provider_api_1 = require("./provider-api");
 Object.defineProperty(exports, "executeGitHubProviderApiTool", { enumerable: true, get: function () { return provider_api_1.executeGitHubProviderApiTool; } });
 Object.defineProperty(exports, "executeSupabaseProviderApiTool", { enumerable: true, get: function () { return provider_api_1.executeSupabaseProviderApiTool; } });

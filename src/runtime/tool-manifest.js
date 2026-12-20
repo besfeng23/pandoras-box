@@ -70,6 +70,20 @@ const entries = [
     manifest('flutterflow.list-accounts', 'flutterflow', 'read', false, 'account', []),
     manifest('flutterflow.list-projects', 'flutterflow', 'read', false, 'account', ['projects:read']),
     manifest('flutterflow.inspect-readiness', 'flutterflow', 'read', false, 'project', ['projects:read', 'project_schema:read']),
+    manifest('vercel.list-accounts', 'vercel', 'read', false, 'account', []),
+    manifest('vercel.read-api', 'vercel', 'read', false, 'account', ['vercel:read']),
+    manifest('vercel.write-api', 'vercel', 'write', true, 'account', ['vercel:write'], { confirmationKind: 'vercel-api' }),
+    manifest('vercel.delete-api', 'vercel', 'destructive', true, 'account', ['vercel:write'], { confirmationKind: 'vercel-api' }),
+    manifest('posthog.list-accounts', 'posthog', 'read', false, 'account', []),
+    manifest('posthog.query', 'posthog', 'read', false, 'project', ['posthog:read']),
+    manifest('posthog.read-api', 'posthog', 'read', false, 'project', ['posthog:read']),
+    manifest('posthog.write-api', 'posthog', 'write', true, 'project', ['posthog:write'], { confirmationKind: 'posthog-api' }),
+    manifest('posthog.delete-api', 'posthog', 'destructive', true, 'project', ['posthog:write'], { confirmationKind: 'posthog-api' }),
+    manifest('ga.list-accounts', 'google_analytics', 'read', false, 'account', []),
+    manifest('ga.run-report', 'google_analytics', 'read', false, 'project', ['ga:read']),
+    manifest('ga.read-admin-api', 'google_analytics', 'read', false, 'account', ['ga:read']),
+    manifest('ga.write-admin-api', 'google_analytics', 'write', true, 'account', ['ga:write'], { confirmationKind: 'ga-admin-api' }),
+    manifest('ga.delete-admin-api', 'google_analytics', 'destructive', true, 'account', ['ga:write'], { confirmationKind: 'ga-admin-api' }),
     manifest('memory.health', 'memory', 'read', false, 'capability', ['memory:health']),
     manifest('memory.search', 'memory', 'read', false, 'capability', ['memory:read']),
     manifest('memory.inspect', 'memory', 'read', false, 'project', ['memory:read']),
@@ -204,6 +218,18 @@ function expectedConfirmation(toolName, args) {
             return method && projectRef && branchIdOrRef
                 ? `${method} BRANCH ${projectRef}:${branchIdOrRef}${suffix}`
                 : undefined;
+        }
+        case 'vercel-api': {
+            const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
+            return method && accountId ? `${method} VERCEL ${accountId}${suffix}` : undefined;
+        }
+        case 'posthog-api': {
+            const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
+            return method && accountId ? `${method} POSTHOG ${accountId}${suffix}` : undefined;
+        }
+        case 'ga-admin-api': {
+            const accountId = typeof args.accountId === 'string' ? args.accountId : undefined;
+            return method && accountId ? `${method} GA ${accountId}${suffix}` : undefined;
         }
         default:
             return undefined;
