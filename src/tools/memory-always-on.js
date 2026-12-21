@@ -5,6 +5,8 @@ exports.alwaysOnMemoryTools = void 0;
 exports.executeMemoryPulse = executeMemoryPulse;
 exports.shouldAutoFeedCompletedPlan = shouldAutoFeedCompletedPlan;
 exports.sanitizeAutoFeedPayload = sanitizeAutoFeedPayload;
+exports.sanitizeUpstreamError = sanitizeUpstreamError;
+exports.getLastAutoFeedDiagnostic = getLastAutoFeedDiagnostic;
 exports.feedCompletedPlanToAlwaysOn = feedCompletedPlanToAlwaysOn;
 
 const zod_1 = require("zod");
@@ -16,6 +18,9 @@ const SUPABASE_MANAGEMENT_ORIGIN = "https://api.supabase.com/v1";
 const DEFAULT_PULSE_TIMEOUT_MS = 12_000;
 const DEFAULT_AUTOFEED_TIMEOUT_MS = 3_500;
 const MAX_RESPONSE_BYTES = 500_000;
+const MAX_UPSTREAM_MESSAGE_LENGTH = 200;
+
+let lastAutoFeedDiagnostic = null;
 
 const NamespaceSchema = zod_1.z.enum(["real_life", "au"]);
 const ProjectKeySchema = zod_1.z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/);
@@ -37,6 +42,79 @@ function safeScalar(value, maxLength = 120) {
     if (!trimmed || trimmed.length > maxLength) return undefined;
     if (/^(?:gh[pousr]_|github_pat_|sbp_|sb_secret_|sk-|vercel_|vck_|vcp_|eyJ)/i.test(trimmed)) return undefined;
     return trimmed;
+}
+
+function redactSecretsInText(value) {
+    return String(value)
+        .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [REDACTED]")
+        .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|sbp_[A-Za-z0-9]{12,}|sb_secret_[A-Za-z0-9_-]{12,}|sb_publishable_[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}|vercel_[A-Za-z0-9_-]{8,}|vck_[A-Za-z0-9_-]{8,}|vcp_[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/gi, "[REDACTED]")
+        .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/gi, "[REDACTED]");
+}
+
+function safeUpstreamCode(value) {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 64) return undefined;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(trimmed)) return undefined;
+    if (/^(?:gh[pousr]_|github_pat_|sbp_|sb_secret_|sk-|vercel_|vck_|vcp_|eyJ)/i.test(trimmed)) return undefined;
+    return trimmed;
+}
+
+function safeUpstreamMessage(value) {
+    if (typeof value !== "string") return undefined;
+    const cleaned = redactSecretsInText(value)
+        .replace(/\s+/g, " ")
+        .trim();
+    if (!cleaned) return undefined;
+    return cleaned.length > MAX_UPSTREAM_MESSAGE_LENGTH
+        ? `${cleaned.slice(0, MAX_UPSTREAM_MESSAGE_LENGTH - 3)}...`
+        : cleaned;
+}
+
+function sanitizeUpstreamError(status, responseText) {
+    const result = { upstreamStatus: status };
+    if (typeof responseText !== "string" || !responseText.trim()) {
+        return result;
+    }
+    let parsed = null;
+    try {
+        const candidate = JSON.parse(responseText);
+        if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+            parsed = candidate;
+        }
+    } catch {
+        // Non-JSON upstream error body; fall through to bounded text sanitization.
+    }
+    if (parsed) {
+        const nested = parsed.error && typeof parsed.error === "object" && !Array.isArray(parsed.error)
+            ? parsed.error
+            : undefined;
+        const code = [
+            parsed.code,
+            parsed.error_code,
+            parsed.sqlstate,
+            nested?.code,
+            nested?.error_code,
+            nested?.sqlstate,
+        ].map(safeUpstreamCode).find(Boolean);
+        const message = [
+            parsed.message,
+            nested?.message,
+            typeof parsed.error === "string" ? parsed.error : undefined,
+            parsed.detail,
+            parsed.hint,
+        ].map(safeUpstreamMessage).find(Boolean);
+        if (code) result.upstreamCode = code;
+        if (message) result.upstreamMessage = message;
+        return result;
+    }
+    const fallbackMessage = safeUpstreamMessage(responseText);
+    if (fallbackMessage) result.upstreamMessage = fallbackMessage;
+    return result;
+}
+
+function getLastAutoFeedDiagnostic() {
+    return lastAutoFeedDiagnostic ? { ...lastAutoFeedDiagnostic } : null;
 }
 
 function selectMemorySupabaseAccount(accounts) {
@@ -109,10 +187,31 @@ async function queryTokyoAlwaysOn(account, sql, readOnly, timeoutMs, fetchFn) {
             });
         }
         if (!response.ok) {
-            throw Object.assign(new Error(`Always-On Memory database query failed (${response.status})`), {
-                status: response.status >= 500 ? 503 : response.status,
-                code: "always_on_query_failed",
+            const upstream = sanitizeUpstreamError(response.status, text);
+            const detail = [upstream.upstreamCode, upstream.upstreamMessage].filter(Boolean).join(": ");
+            console.warn("[pandora-always-on] query failed", {
+                status: response.status,
+                readOnly: Boolean(readOnly),
+                upstreamCode: upstream.upstreamCode || null,
+                upstreamMessage: upstream.upstreamMessage || null,
             });
+            throw Object.assign(
+                new Error(`Always-On Memory database query failed (${response.status})${detail ? `: ${detail}` : ""}`),
+                {
+                    status: response.status >= 500 ? 503 : response.status,
+                    code: "always_on_query_failed",
+                    upstreamStatus: response.status,
+                    ...(upstream.upstreamCode ? { upstreamCode: upstream.upstreamCode } : {}),
+                    ...(upstream.upstreamMessage ? { upstreamMessage: upstream.upstreamMessage } : {}),
+                    failure: {
+                        safeErrorCode: "always_on_query_failed",
+                        validationCategory: "provider_execution",
+                        upstreamStatus: response.status,
+                        ...(upstream.upstreamCode ? { upstreamCode: upstream.upstreamCode } : {}),
+                        ...(upstream.upstreamMessage ? { upstreamMessage: upstream.upstreamMessage } : {}),
+                    },
+                },
+            );
         }
         const parsed = text.trim() ? JSON.parse(text) : [];
         return Array.isArray(parsed) ? parsed[0] : parsed;
@@ -225,6 +324,7 @@ async function feedCompletedPlanToAlwaysOn(input, options = {}) {
     }
     const fetchFn = options.fetchFn || globalThis.fetch;
     const timeoutMs = options.timeoutMs || DEFAULT_AUTOFEED_TIMEOUT_MS;
+    const safeTool = safeScalar(input?.tool, 100) || "unknown";
     try {
         const account = await resolveMemorySupabaseAccount({
             oidcToken: options.vercelOidcToken,
@@ -239,13 +339,42 @@ async function feedCompletedPlanToAlwaysOn(input, options = {}) {
         const sourceRef = `pandora-plan:${planId}`;
         const sql = `SELECT pandora_memory_native.always_on_enqueue_event_v1(${sqlLiteral(projectKey)}, 'pandora_gateway', 'pandora.plan.completed', ${sqlLiteral(idempotencyKey)}, ${sqlLiteral(JSON.stringify(payload))}::jsonb, ${sqlLiteral(sourceRef)}, ${sqlLiteral(actor)}, 'real_life') AS result;`;
         const row = await queryTokyoAlwaysOn(account, sql, false, timeoutMs, fetchFn);
-        return row?.result || { ok: true };
-    } catch {
-        console.warn("[pandora-always-on] auto-feed skipped", {
+        const outcome = row?.result || { ok: true };
+        lastAutoFeedDiagnostic = {
+            status: "delivered",
             planId,
-            tool: safeScalar(input?.tool, 100) || "unknown",
-        });
-        return { ok: false, skipped: true, reason: "transport_error" };
+            tool: safeTool,
+            observedAt: new Date().toISOString(),
+        };
+        return outcome;
+    } catch (error) {
+        const reason = safeUpstreamCode(error?.code) || "transport_error";
+        const upstreamStatus = Number.isInteger(error?.upstreamStatus)
+            ? error.upstreamStatus
+            : Number.isInteger(error?.status)
+                ? error.status
+                : null;
+        const upstreamCode = safeUpstreamCode(error?.upstreamCode) || null;
+        const upstreamMessage = safeUpstreamMessage(error?.upstreamMessage) || null;
+        lastAutoFeedDiagnostic = {
+            status: "skipped",
+            planId,
+            tool: safeTool,
+            reason,
+            upstreamStatus,
+            upstreamCode,
+            upstreamMessage,
+            observedAt: new Date().toISOString(),
+        };
+        console.warn("[pandora-always-on] auto-feed skipped", lastAutoFeedDiagnostic);
+        return {
+            ok: false,
+            skipped: true,
+            reason,
+            ...(upstreamStatus !== null ? { upstreamStatus } : {}),
+            ...(upstreamCode ? { upstreamCode } : {}),
+            ...(upstreamMessage ? { upstreamMessage } : {}),
+        };
     }
 }
 
