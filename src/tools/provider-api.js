@@ -12,6 +12,8 @@ function localPolicyDenial(message) {
 const GITHUB_API_ORIGIN = 'https://api.github.com';
 const SUPABASE_API_ORIGIN = 'https://api.supabase.com/v1';
 const DEFAULT_TIMEOUT_MS = 15000;
+const EDGE_DEPLOY_TIMEOUT_MS = 45000;
+const EDGE_DEPLOY_MAX_FILES = 32;
 const DEFAULT_MAX_RESPONSE_BYTES = 2000000;
 const CHILD_DATABASE_QUERY_MAX_BYTES = 240000;
 const CHILD_DATABASE_PARAMETERS_MAX_BYTES = 65536;
@@ -385,6 +387,102 @@ function supabaseHeaders(token) {
         'Content-Type': 'application/json',
         'User-Agent': 'MCPMaster-Supabase-Control/2.0',
     };
+}
+function isSupabaseEdgeDeployMultipart(method, pathSegments, body) {
+    return method === 'POST'
+        && normalizedSupabasePath(pathSegments) === 'functions/deploy'
+        && Boolean(body)
+        && typeof body === 'object'
+        && !Array.isArray(body)
+        && Boolean(body.metadata)
+        && typeof body.metadata === 'object'
+        && !Array.isArray(body.metadata)
+        && Array.isArray(body.files)
+        && body.files.length > 0;
+}
+function inferEdgeFileContentType(name, explicit) {
+    if (typeof explicit === 'string' && /^[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;\s*charset=[a-z0-9-]+)?$/i.test(explicit.trim())) {
+        return explicit.trim();
+    }
+    const lower = name.toLowerCase();
+    if (lower.endsWith('.json'))
+        return 'application/json';
+    if (lower.endsWith('.ts') || lower.endsWith('.tsx'))
+        return 'application/typescript';
+    if (lower.endsWith('.js') || lower.endsWith('.mjs') || lower.endsWith('.cjs'))
+        return 'text/javascript';
+    return 'text/plain';
+}
+function buildSupabaseEdgeDeployMultipart(body) {
+    const metadataJson = JSON.stringify(body.metadata);
+    const files = body.files;
+    if (files.length > EDGE_DEPLOY_MAX_FILES) {
+        throw new Error(`Supabase Edge Function deploy supports at most ${EDGE_DEPLOY_MAX_FILES} files`);
+    }
+    const normalizedFiles = files.map((entry) => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+            throw new Error('Supabase Edge Function deploy file entry must be an object');
+        }
+        const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+        if (!name || name.length > 256 || /[\0\r\n"\\]/.test(name) || name.startsWith('/') || name.split('/').some((part) => !part || part === '.' || part === '..')) {
+            throw new Error(`Invalid Supabase Edge Function file name: ${name || '(empty)'}`);
+        }
+        if (typeof entry.content !== 'string') {
+            throw new Error(`Supabase Edge Function file content must be a string: ${name}`);
+        }
+        return {
+            name,
+            content: entry.content,
+            contentType: inferEdgeFileContentType(name, entry.contentType),
+        };
+    });
+    const boundary = `----PandoraSupabaseEdge${(0, crypto_1.randomBytes)(12).toString('hex')}`;
+    if (metadataJson.includes(boundary) || normalizedFiles.some((file) => file.content.includes(boundary))) {
+        throw new Error('Supabase Edge Function multipart boundary collision');
+    }
+    const parts = [
+        `--${boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n${metadataJson}\r\n`,
+    ];
+    for (const file of normalizedFiles) {
+        parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${file.name}"\r\nContent-Type: ${file.contentType}\r\n\r\n${file.content}\r\n`);
+    }
+    parts.push(`--${boundary}--\r\n`);
+    return {
+        boundary,
+        payload: parts.join(''),
+    };
+}
+async function supabaseMultipartRequest(account, configuration, path, query, multipart, fetchFn = globalThis.fetch) {
+    if (!path.startsWith('/') || path.includes('://'))
+        throw new Error('Supabase Management API path is not trusted');
+    const headers = {
+        Authorization: `Bearer ${account.token}`,
+        Accept: 'application/json',
+        'Content-Type': `multipart/form-data; boundary=${multipart.boundary}`,
+        'User-Agent': 'MCPMaster-Supabase-Control/2.0',
+    };
+    const controller = new AbortController();
+    const timeoutMs = Math.max(configuration.timeoutMs || DEFAULT_TIMEOUT_MS, EDGE_DEPLOY_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const response = await fetchFn(`${SUPABASE_API_ORIGIN}${path}${buildQuery(query)}`, {
+            method: 'POST',
+            headers,
+            body: multipart.payload,
+            signal: controller.signal,
+            redirect: 'error',
+        });
+        return await parseResponse(response, 'POST', configuration.maxResponseBytes || DEFAULT_MAX_RESPONSE_BYTES, 'Supabase Management API');
+    }
+    catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+            throw new Error('Supabase Management API request timed out');
+        }
+        throw error;
+    }
+    finally {
+        clearTimeout(timeout);
+    }
 }
 async function supabaseRequest(account, configuration, path, method, query, body, fetchFn = globalThis.fetch) {
     if (!path.startsWith('/') || path.includes('://'))
@@ -1076,7 +1174,11 @@ async function executeSupabaseProviderApiTool(tool, args, configuration, fetchFn
             assertProjectMutationPathAllowed(input.pathSegments);
             await ensureProjectAllowed(account, configuration, input.projectRef, providerFetch);
             assertConfirmation(input.confirmation, `${input.method} PROJECT ${input.projectRef}${rawSuffix(input.pathSegments)}`);
-            return supabaseRequest(account, configuration, `/projects/${encodeURIComponent(input.projectRef)}${encodedSuffix(input.pathSegments)}`, input.method, input.query, input.body, providerFetch);
+            const path = `/projects/${encodeURIComponent(input.projectRef)}${encodedSuffix(input.pathSegments)}`;
+            if (isSupabaseEdgeDeployMultipart(input.method, input.pathSegments, input.body)) {
+                return supabaseMultipartRequest(account, configuration, path, input.query, buildSupabaseEdgeDeployMultipart(input.body), providerFetch);
+            }
+            return supabaseRequest(account, configuration, path, input.method, input.query, input.body, providerFetch);
         }
         case 'supabase.write-child-database-query': {
             const input = SupabaseChildDatabaseQueryArgsSchema.parse(args);
@@ -1396,12 +1498,12 @@ exports.supabaseProviderApiTools = {
         },
     },
     'supabase.write-project-api': {
-        description: 'Call any POST, PUT, or PATCH Management API endpoint under one allowlisted Supabase project',
+        description: 'Call any POST, PUT, or PATCH Management API endpoint under one allowlisted Supabase project (supports multipart Edge Function deploy on POST functions/deploy with { metadata, files })',
         parameters: {
             type: 'object',
             properties: {
                 ...projectProperties, ...genericProperties, method: { type: 'string', enum: ['POST', 'PUT', 'PATCH'] },
-                body: { description: 'JSON request body' }, confirmation: { type: 'string', description: 'METHOD PROJECT projectRef/path' },
+                body: { description: 'JSON request body (or { metadata, files } for POST functions/deploy multipart upload)' }, confirmation: { type: 'string', description: 'METHOD PROJECT projectRef/path' },
             },
             required: ['accountId', 'projectRef', 'method', 'confirmation'],
         },
