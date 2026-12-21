@@ -90,7 +90,7 @@ function vercelErrorCode(payload) {
 class VercelConnectUserBroker {
   constructor({
     connector = DEFAULT_CONNECTOR,
-    providerUserinfoUrl,
+    subjectId,
     vercelApiBase = DEFAULT_VERCEL_API_BASE,
     fetchImpl = globalThis.fetch,
   } = {}) {
