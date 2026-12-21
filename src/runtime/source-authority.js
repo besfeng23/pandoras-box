@@ -19,6 +19,18 @@ const GATEWAY_SUPABASE_PROJECT_REFS = new Set([CANONICAL_SUPABASE_PROJECT_REF, '
 const MEMORY_SUPABASE_PROJECT_REFS = new Set(['xyefkykwuppbweabvvmk']);
 const GATEWAY_OPERATIONAL_REPOSITORIES = new Set(['besfeng23/pandoras-box']);
 const MEMORY_OPERATIONAL_REPOSITORIES = new Set(['besfeng23/memory', 'besfeng23/pandoras-box-memory']);
+const GATEWAY_ACCOUNT_SCOPE_TOOLS = new Set([
+    "vercel.list-accounts",
+    "posthog.list-accounts",
+    "ga.list-accounts",
+    "supabase.list-accounts",
+    "supabase.list-organizations",
+]);
+const GATEWAY_VERCEL_PROJECT_IDS = new Set([
+    "prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk",
+]);
+const GATEWAY_POSTHOG_PROJECT_IDS = new Set(["526760"]);
+
 
 function loadPolicy() {
     const parsed = JSON.parse((0, fs_1.readFileSync)(POLICY_PATH, 'utf8'));
@@ -59,8 +71,8 @@ function memoryProjectKeyForProjectOsIntake(projectKey) {
         ? canonicalMemoryProjectKey()
         : normalized;
 }
-function memoryProjectKeyForPlanArgs(args) {
-    if (!args || typeof args !== 'object')
+function memoryProjectKeyForPlanArgs(args, tool) {
+    if (!args || typeof args !== 'object' || Array.isArray(args))
         return undefined;
     const explicitKey = typeof args.projectKey === 'string' && args.projectKey.trim()
         ? args.projectKey
@@ -74,6 +86,27 @@ function memoryProjectKeyForPlanArgs(args) {
         catch {
             return undefined;
         }
+    }
+    const normalizedTool = typeof tool === 'string' ? tool.trim().toLowerCase() : '';
+    if (GATEWAY_ACCOUNT_SCOPE_TOOLS.has(normalizedTool)) {
+        return canonicalMemoryProjectKey();
+    }
+    const projectIdValue = [args.projectId, args.project_id].find((value) =>
+        typeof value === 'string' || typeof value === 'number'
+    );
+    const projectId = projectIdValue === undefined ? '' : String(projectIdValue).trim();
+    const pathSegments = Array.isArray(args.pathSegments)
+        ? args.pathSegments.filter((segment) => typeof segment === 'string').map((segment) => segment.trim())
+        : [];
+    if (normalizedTool.startsWith('vercel.') &&
+        (GATEWAY_VERCEL_PROJECT_IDS.has(projectId) ||
+            pathSegments.some((segment) => GATEWAY_VERCEL_PROJECT_IDS.has(segment)))) {
+        return canonicalMemoryProjectKey();
+    }
+    if (normalizedTool.startsWith('posthog.') &&
+        (GATEWAY_POSTHOG_PROJECT_IDS.has(projectId) ||
+            pathSegments.some((segment) => GATEWAY_POSTHOG_PROJECT_IDS.has(segment)))) {
+        return canonicalMemoryProjectKey();
     }
     const owner = typeof args.owner === 'string' ? args.owner.trim() : '';
     const repo = typeof args.repo === 'string' ? args.repo.trim() : '';
