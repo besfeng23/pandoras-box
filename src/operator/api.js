@@ -199,7 +199,7 @@ function createOperatorApiApp(options) {
         rateLimitWindowMs: 60000,
     });
     const connectUserBroker = options.connectUserBroker ?? new vercel_connect_user_1.VercelConnectUserBroker({
-        connector: process.env.MCPMASTER_VERCEL_CONNECTOR_UID || "supabase/777",
+        connector: process.env.MCPMASTER_VERCEL_CONNECTOR_UID || "supabase/7777",
         subjectId: process.env.MCPMASTER_VERCEL_CONNECT_SUBJECT_ID,
     });
     const projectChangeExecutor = options.projectChangeExecutor ?? (0, project_change_1.createProjectChangeExecutor)({
