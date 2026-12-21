@@ -9,7 +9,7 @@ const {
 const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";
 const PLATFORM_TOKEN = "trusted-platform-workload-token-".padEnd(96, "t");
 const PROVIDER_TOKEN = "provider-user-token-that-must-never-leave-the-server";
-const CONNECTOR = "mcpmaster.vercel.app/pandoras-box";
+const CONNECTOR = "supabase/777";
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -22,7 +22,7 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   const calls = [];
   const broker = new VercelConnectUserBroker({
     connector: CONNECTOR,
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       if (calls.length === 1) {
@@ -45,9 +45,9 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
     vercelOidcToken: PLATFORM_TOKEN,
   });
 
-  assert.deepEqual(result, { subjectId: USER_ID, emailVerified: true });
+  assert.deepEqual(result, { subjectId: USER_ID, emailVerified: false });
   assert.equal("token" in result, false);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.equal(
     calls[0].url,
     "https://api.vercel.com/v1/connect/token/mcpmaster.vercel.app%2Fpandoras-box",
@@ -65,7 +65,7 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
 test("Vercel Connect probe rejects provider subject mismatch", async () => {
   let call = 0;
   const broker = new VercelConnectUserBroker({
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async () => {
       call += 1;
       return call === 1
@@ -88,7 +88,7 @@ test("Vercel Connect probe rejects provider subject mismatch", async () => {
 
 test("Vercel Connect 4xx token response becomes an authorization-required state", async () => {
   const broker = new VercelConnectUserBroker({
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async () =>
       jsonResponse(422, {
         error: {
@@ -109,7 +109,7 @@ test("Vercel Connect 4xx token response becomes an authorization-required state"
 
 test("generic Vercel authentication failures do not become consent states", async () => {
   const broker = new VercelConnectUserBroker({
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async () =>
       jsonResponse(401, {
         error: { code: "unauthorized", message: "Not authorized" },
@@ -128,7 +128,7 @@ test("generic Vercel authentication failures do not become consent states", asyn
 test("Vercel Connect authorization uses exact user and bounded HTTPS return URL", async () => {
   const calls = [];
   const broker = new VercelConnectUserBroker({
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       return jsonResponse(200, {
@@ -161,7 +161,7 @@ test("Vercel Connect authorization uses exact user and bounded HTTPS return URL"
 test("Vercel Connect rejects arbitrary non-user subjects before network access", async () => {
   let called = false;
   const broker = new VercelConnectUserBroker({
-    providerUserinfoUrl: "https://example.supabase.co/auth/v1/oauth/userinfo",
+    subjectId: USER_ID,
     fetchImpl: async () => {
       called = true;
       return jsonResponse(200, {});
