@@ -199,8 +199,8 @@ function createOperatorApiApp(options) {
         rateLimitWindowMs: 60000,
     });
     const connectUserBroker = options.connectUserBroker ?? new vercel_connect_user_1.VercelConnectUserBroker({
-        connector: "mcpmaster.vercel.app/pandoras-box",
-        providerUserinfoUrl: new URL("/auth/v1/oauth/userinfo", options.supabaseUrl).toString(),
+        connector: process.env.MCPMASTER_VERCEL_CONNECTOR_UID || "supabase/777",
+        subjectId: process.env.MCPMASTER_VERCEL_CONNECT_SUBJECT_ID,
     });
     const projectChangeExecutor = options.projectChangeExecutor ?? (0, project_change_1.createProjectChangeExecutor)({
         organizationId: options.organizationId,
@@ -366,7 +366,8 @@ function createOperatorApiApp(options) {
     router.use('/connect/pandoras-box', (request, response, next) => {
         const current = actor(response);
         const requiredScope = 'projectos:read';
-        if (!current || !oauthScopeAllowed(current, requiredScope)) {
+        if (!current || !oauthScopeAllowed(current, requiredScope)
+            || !APPROVER_ROLES.has(current.membership.role)) {
             noStore(response);
             response.setHeader('WWW-Authenticate', 'Bearer error="insufficient_scope", scope="projectos:read"');
             response.status(403).json({
@@ -374,7 +375,7 @@ function createOperatorApiApp(options) {
                 connected: false,
                 error: {
                     code: 'OPERATOR_SCOPE_REQUIRED',
-                    message: 'OAuth scope projectos:read is required for Vercel Connect.',
+                    message: 'An owner/admin session with projectos:read scope is required for Vercel Connect.',
                 },
             });
             return;
