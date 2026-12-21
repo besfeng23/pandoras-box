@@ -6,7 +6,7 @@ const {
   VercelConnectUserError,
 } = require("../../../src/operator/vercel-connect-user.js");
 
-const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";
+const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";\nconst PROFILE_ID = "M5IVyTc8kD8ISMgLz72ojNc2";
 const PLATFORM_TOKEN = "trusted-platform-workload-token-".padEnd(96, "t");
 const PROVIDER_TOKEN = "provider-user-token-that-must-never-leave-the-server";
 const CONNECTOR = "supabase/777";
@@ -50,7 +50,7 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   assert.equal(calls.length, 1);
   assert.equal(
     calls[0].url,
-    "https://api.vercel.com/v1/connect/token/mcpmaster.vercel.app%2Fpandoras-box",
+    "https://api.vercel.com/v1/connect/token/supabase%2F777",
   );
   assert.equal(calls[0].options.headers.authorization, "Bearer " + PLATFORM_TOKEN);
   assert.deepEqual(JSON.parse(calls[0].options.body), {
@@ -62,28 +62,25 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   );
 });
 
-test("Vercel Connect probe rejects provider subject mismatch", async () => {
-  let call = 0;
+test("configured Vercel profile subject overrides the application user UUID", async () => {
+  let requestBody;
   const broker = new VercelConnectUserBroker({
-    subjectId: USER_ID,
-    fetchImpl: async () => {
-      call += 1;
-      return call === 1
-        ? jsonResponse(200, { token: PROVIDER_TOKEN })
-        : jsonResponse(200, {
-            sub: "f678af44-344d-412c-b5fd-63ec48dcce29",
-            email_verified: true,
-          });
+    connector: CONNECTOR,
+    subjectId: PROFILE_ID,
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return jsonResponse(200, { token: PROVIDER_TOKEN });
     },
   });
 
-  await assert.rejects(
-    broker.probe({ userId: USER_ID, vercelOidcToken: PLATFORM_TOKEN }),
-    (error) =>
-      error instanceof VercelConnectUserError
-      && error.code === "VERCEL_CONNECT_SUBJECT_MISMATCH"
-      && error.status === 409,
-  );
+  const result = await broker.probe({
+    userId: USER_ID,
+    vercelOidcToken: PLATFORM_TOKEN,
+  });
+  assert.deepEqual(result, { subjectId: PROFILE_ID, emailVerified: false });
+  assert.deepEqual(requestBody, {
+    subject: { type: "user", id: PROFILE_ID },
+  });
 });
 
 test("Vercel Connect 4xx token response becomes an authorization-required state", async () => {
@@ -170,7 +167,7 @@ test("Vercel Connect rejects arbitrary non-user subjects before network access",
 
   await assert.rejects(
     broker.probe({
-      userId: "usr_123",
+      userId: "bad subject",
       vercelOidcToken: PLATFORM_TOKEN,
     }),
     (error) =>
