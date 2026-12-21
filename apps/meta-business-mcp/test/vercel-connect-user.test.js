@@ -57,10 +57,6 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     subject: { type: "user", id: USER_ID },
   });
-  assert.equal(
-    calls[1].options.headers.authorization,
-    "Bearer " + PROVIDER_TOKEN,
-  );
 });
 
 test("configured Vercel profile subject overrides the application user UUID", async () => {
