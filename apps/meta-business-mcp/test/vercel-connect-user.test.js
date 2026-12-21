@@ -23,7 +23,7 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   const calls = [];
   const broker = new VercelConnectUserBroker({
     connector: CONNECTOR,
-    subjectId: USER_ID,
+    subjectId: PROFILE_ID,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       if (calls.length === 1) {
@@ -147,7 +147,7 @@ test("Vercel Connect authorization uses exact user and bounded HTTPS return URL"
     "https://api.vercel.com/v1/connect/authorize/supabase%2F777",
   );
   assert.deepEqual(JSON.parse(calls[0].options.body), {
-    subject: { type: "user", id: USER_ID },
+    subject: { type: "user", id: PROFILE_ID },
     returnUrl: "https://mcpmaster.vercel.app/?connect=pandoras-box",
   });
 });
@@ -155,7 +155,6 @@ test("Vercel Connect authorization uses exact user and bounded HTTPS return URL"
 test("Vercel Connect rejects arbitrary non-user subjects before network access", async () => {
   let called = false;
   const broker = new VercelConnectUserBroker({
-    subjectId: USER_ID,
     fetchImpl: async () => {
       called = true;
       return jsonResponse(200, {});
