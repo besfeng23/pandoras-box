@@ -6,7 +6,8 @@ const {
   VercelConnectUserError,
 } = require("../../../src/operator/vercel-connect-user.js");
 
-const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";\nconst PROFILE_ID = "M5IVyTc8kD8ISMgLz72ojNc2";
+const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";
+const PROFILE_ID = "M5IVyTc8kD8ISMgLz72ojNc2";
 const PLATFORM_TOKEN = "trusted-platform-workload-token-".padEnd(96, "t");
 const PROVIDER_TOKEN = "provider-user-token-that-must-never-leave-the-server";
 const CONNECTOR = "supabase/777";
@@ -147,7 +148,7 @@ test("Vercel Connect authorization uses exact user and bounded HTTPS return URL"
   assert.equal("request" in result, false);
   assert.equal(
     calls[0].url,
-    "https://api.vercel.com/v1/connect/authorize/mcpmaster.vercel.app%2Fpandoras-box",
+    "https://api.vercel.com/v1/connect/authorize/supabase%2F777",
   );
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     subject: { type: "user", id: USER_ID },
