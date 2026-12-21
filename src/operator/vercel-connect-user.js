@@ -1,6 +1,6 @@
 "use strict";
 
-const DEFAULT_CONNECTOR = "supabase/777";
+const DEFAULT_CONNECTOR = "supabase/7777";
 const DEFAULT_VERCEL_API_BASE = "https://api.vercel.com";
 const USER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
