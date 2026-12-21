@@ -256,11 +256,11 @@ const QueryPlanSchema = zod_1.z.object({
 }).strip();
 const RetrievalDiagnosticsSchema = zod_1.z.object({
     schema_version: zod_1.z.literal('memory.retrieval-diagnostics.v1'),
-    algorithm: zod_1.z.enum(['task_aware_lexical', 'scoped_lexical_recency']),
-    embedding_search_used: zod_1.z.literal(false),
-    semantic_matches_kind: zod_1.z.literal('legacy_alias_of_returned_records'),
+    algorithm: zod_1.z.enum(['task_aware_lexical', 'scoped_lexical_recency', 'task_aware_hybrid_semantic', 'scoped_hybrid_semantic']),
+    embedding_search_used: zod_1.z.boolean(),
+    semantic_matches_kind: zod_1.z.enum(['legacy_alias_of_returned_records', 'hybrid_lexical_and_gte_small_embeddings']),
     options: zod_1.z.object({
-        include_semantic: zod_1.z.object({ enabled: zod_1.z.boolean(), applies_to: zod_1.z.literal('semantic_matches_alias_only') }).strip(),
+        include_semantic: zod_1.z.object({ enabled: zod_1.z.boolean(), applies_to: zod_1.z.enum(['semantic_matches_alias_only', 'hybrid_semantic_and_alias']) }).strip(),
         include_open_loops: zod_1.z.object({ enabled: zod_1.z.boolean(), applies_to: zod_1.z.literal('top_level_open_loops_only') }).strip(),
         unsupported_requested: zod_1.z.array(zod_1.z.enum(['include_profiles', 'include_recent'])).max(2),
     }).strip(),
@@ -304,6 +304,7 @@ const TypedRecordSchema = zod_1.z.object({
     promotionBasis: databaseText(420).optional(),
     correctionOf: UuidSchema.optional(),
     relevanceScore: zod_1.z.number().finite().optional(),
+    semanticSimilarity: zod_1.z.number().finite().optional(),
     taskTextMatch: zod_1.z.boolean().optional(),
     authorizationEffect: AuthorizationEffectSchema,
     requiresRuntimeAuthorizationValidation: zod_1.z.literal(true).optional(),
