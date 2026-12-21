@@ -40,7 +40,7 @@ const typedRecord = {
   provenanceSemanticSource: "observation", confidence: 0.9,
   authorityKind: "verified_evidence", authorityRef: "verification:synthetic",
   evidenceRefs: ["verification:synthetic"], observedAt: now, effectiveAt: now,
-  promotionBasis: "Verified fixture", relevanceScore: 12, authorizationEffect: "none",
+  promotionBasis: "Verified fixture", relevanceScore: 12, semanticSimilarity: 0.94, authorizationEffect: "none",
 };
 const contextPack = () => ({
   schemaVersion: "m5.task-aware-retrieval.v1", status: "available", namespace: "real_life",
@@ -96,6 +96,26 @@ test("search preserves bounded retrieval diagnostics and the original validated 
   assert.equal(Object.hasOwn(result, "unknown_secret"), false);
 });
 
+test("hybrid retrieval diagnostics preserve embedding usage and semantic similarity", () => {
+  const input = payload();
+  input.retrieval_diagnostics = {
+    ...diagnostics,
+    algorithm: "task_aware_hybrid_semantic",
+    embedding_search_used: true,
+    semantic_matches_kind: "hybrid_lexical_and_gte_small_embeddings",
+    options: {
+      ...diagnostics.options,
+      include_semantic: { enabled: true, applies_to: "hybrid_semantic_and_alias" },
+    },
+  };
+  const result = sanitizeMemorySearchResponse(input);
+  assert.deepEqual(result.retrieval_diagnostics, input.retrieval_diagnostics);
+  assert.equal(result.retrieval_diagnostics.embedding_search_used, true);
+  assert.equal(result.retrieval_diagnostics.semantic_matches_kind, "hybrid_lexical_and_gte_small_embeddings");
+  assert.equal(result.advisory_memory[0].semanticSimilarity, 0.94);
+  assert.equal(result.task_context.advisoryMemory[0].semanticSimilarity, 0.94);
+});
+
 test("canonical context keeps source diagnostics, scope and typed authority semantics", () => {
   const input = sanitizeMemorySearchResponse(payload());
   const result = evaluateCanonicalContext(input, { now: () => Date.parse(now) });
@@ -147,7 +167,7 @@ test("typed text follows PostgreSQL Unicode character bounds without altering pa
 test("typed context rejects authority escalation, project mismatch, undocumented fields and excess size", () => {
   const mutations = [
     value => { value.retrieval_does_not_grant_authority = false; },
-    value => { value.retrieval_diagnostics.embedding_search_used = true; },
+    value => { value.retrieval_diagnostics.embedding_search_used = "true"; },
     value => { value.retrieval_query_plan.selectedTerms = 13; },
     value => { value.task_context.project.id = recordId; },
     value => { value.task_context.authorization.canRead = false; },
