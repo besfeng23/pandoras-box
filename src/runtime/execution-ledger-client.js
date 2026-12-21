@@ -5,6 +5,7 @@ const zod_1 = require("zod");
 const plan_memory_context_js_1 = require("./plan-memory-context.js");
 const plan_context_ledger_client_js_1 = require("./plan-context-ledger-client.js");
 const source_authority_js_1 = require("./source-authority.js");
+const memory_always_on_js_1 = require("../tools/memory-always-on.js");
 const DEFAULT_CONTROL_URL = 'https://jcyqixttuebxqqfkjonq.supabase.co/functions/v1/mcpmaster-supabase-control';
 const DEFAULT_TIMEOUT_MS = 10000;
 const MAX_TIMEOUT_MS = 30000;
@@ -299,6 +300,7 @@ class ExecutionLedgerClient {
         this.maxResponseBytes = boundedPositiveInteger(options.maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, DEFAULT_MAX_RESPONSE_BYTES);
         this.fetchFn = options.fetchFn || globalThis.fetch;
         this.enforceMandatoryIntake = false;
+        this.claimedPlanMetadata = new Map();
         // ProjectOS is retired from the active runtime. A legacy intake provider may only
         // be injected explicitly for bounded reconciliation of historical evidence.
         this.intakeProvider = options.intakeProvider || undefined;
@@ -309,6 +311,33 @@ class ExecutionLedgerClient {
         this.contextLedger = options.contextLedger === undefined
             ? (automaticContext ? new plan_context_ledger_client_js_1.PlanContextLedgerClient() : undefined)
             : options.contextLedger || undefined;
+    }
+    rememberClaimedPlan(plan) {
+        if (!plan?.planId)
+            return;
+        if (this.claimedPlanMetadata.size >= 200) {
+            const oldestKey = this.claimedPlanMetadata.keys().next().value;
+            if (oldestKey)
+                this.claimedPlanMetadata.delete(oldestKey);
+        }
+        this.claimedPlanMetadata.set(plan.planId, {
+            tool: plan.tool,
+            risk: plan.risk,
+            args: plan.args,
+        });
+    }
+    async emitAlwaysOnCompletionEvent(vercelOidcToken, planId, input) {
+        const claimed = this.claimedPlanMetadata.get(planId);
+        this.claimedPlanMetadata.delete(planId);
+        await (0, memory_always_on_js_1.feedCompletedPlanToAlwaysOn)({
+            planId,
+            tool: claimed?.tool || input?.tool || input?.resultSummary?.type || 'unknown',
+            risk: claimed?.risk || 'write',
+            args: claimed?.args || {},
+            durationMs: input?.durationMs,
+            outcomeType: input?.resultSummary?.type || 'completed',
+            actorIdentity: 'pandora_gateway',
+        }, { vercelOidcToken });
     }
     async createPlan(vercelOidcToken, input) {
         // Reject oversized provider payloads before intake, Memory, or provider-control traffic.
@@ -402,7 +431,9 @@ class ExecutionLedgerClient {
             action: 'execution_plan_claim',
             planId,
         });
-        return PlanResponseSchema.parse(parsed).plan;
+        const plan = PlanResponseSchema.parse(parsed).plan;
+        this.rememberClaimedPlan(plan);
+        return plan;
     }
     async finishPlan(vercelOidcToken, input) {
         const planId = PlanIdSchema.safeParse(input?.planId);
@@ -433,9 +464,16 @@ class ExecutionLedgerClient {
                 ? Math.max(0, Math.floor(input.durationMs))
                 : 0;
             if (receipt.success && receipt.data.durationMs === expectedDuration) {
-                return receipt.data.terminalOutcome
+                const verified = receipt.data.terminalOutcome
                     ? assertTerminalOutcomeReadback(receipt.data, input, finalStatus.data)
                     : receipt.data;
+                if (finalStatus.data === 'completed') {
+                    await this.emitAlwaysOnCompletionEvent(vercelOidcToken, planId.data, input);
+                }
+                else {
+                    this.claimedPlanMetadata.delete(planId.data);
+                }
+                return verified;
             }
         }
         catch (error) {
@@ -453,7 +491,14 @@ class ExecutionLedgerClient {
                 const observed = plans.find((plan) => plan.planId === planId.data);
                 observedStatus = observed?.status ?? null;
                 if (observed && observed.status === finalStatus.data) {
-                    return assertTerminalOutcomeReadback(observed, input, finalStatus.data);
+                    const verified = assertTerminalOutcomeReadback(observed, input, finalStatus.data);
+                    if (finalStatus.data === 'completed') {
+                        await this.emitAlwaysOnCompletionEvent(vercelOidcToken, planId.data, input);
+                    }
+                    else {
+                        this.claimedPlanMetadata.delete(planId.data);
+                    }
+                    return verified;
                 }
                 if (observed || plans.length < limit) break;
             }
@@ -462,6 +507,7 @@ class ExecutionLedgerClient {
                 break;
             }
         }
+        this.claimedPlanMetadata.delete(planId.data);
         console.error(JSON.stringify({
             event: 'execution_audit_reconciliation_required',
             planId: planId.data,

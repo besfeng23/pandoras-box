@@ -85,6 +85,7 @@ const entries = [
     manifest('ga.write-admin-api', 'google_analytics', 'write', true, 'account', ['ga:write'], { confirmationKind: 'ga-admin-api' }),
     manifest('ga.delete-admin-api', 'google_analytics', 'destructive', true, 'account', ['ga:write'], { confirmationKind: 'ga-admin-api' }),
     manifest('memory.health', 'memory', 'read', false, 'capability', ['memory:health']),
+    manifest('memory.pulse', 'memory', 'read', false, 'capability', ['memory:read']),
     manifest('memory.search', 'memory', 'read', false, 'capability', ['memory:read']),
     manifest('memory.inspect', 'memory', 'read', false, 'project', ['memory:read']),
     manifest('memory.reviewSnapshot', 'memory', 'read', false, 'project', ['memory:read', 'memory:write']),

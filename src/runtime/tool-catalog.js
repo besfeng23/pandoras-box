@@ -203,7 +203,7 @@ function assertMemoryAccess(definition, args, configuration) {
     if (definition.manifest.name !== 'memory.health') {
         const namespace = typeof args.namespace === 'string'
             ? args.namespace
-            : ['memory.search', 'memory.canonicalContext'].includes(definition.manifest.name)
+            : ['memory.search', 'memory.canonicalContext', 'memory.pulse'].includes(definition.manifest.name)
                 ? 'real_life'
                 : undefined;
         if (!namespace || !configuration.allowedNamespaces.includes(namespace)) {

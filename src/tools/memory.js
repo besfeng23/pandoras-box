@@ -7,6 +7,7 @@ const memory_response_1 = require("./memory-response");
 const memory_governance_1 = require("./memory-governance");
 const memory_evidence_intake_1 = require("./memory-evidence-intake");
 const memory_owner_review_1 = require("./memory-owner-review");
+const memory_always_on_1 = require("./memory-always-on");
 // Leave headroom beyond the Memory proxy's 15-second request deadline.
 const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_MAX_RESPONSE_BYTES = 500000;
@@ -399,6 +400,7 @@ const TaskContextParameters = {
 };
 exports.memoryTools = {
     ...memory_owner_review_1.ownerReviewTools,
+    ...memory_always_on_1.alwaysOnMemoryTools,
     'memory.health': {
         description: 'Verify the OIDC-authenticated Pandora connection to Pandora Memory without exposing credentials or database access',
         parameters: {
@@ -579,6 +581,8 @@ async function executeMemoryTool(tool, args, configuration, fetchFn) {
     switch (tool) {
         case 'memory.health':
             return memory.health();
+        case 'memory.pulse':
+            return (0, memory_always_on_1.executeMemoryPulse)(args, configuration, fetchFn);
         case 'memory.search':
             return memory.search(SearchArgsSchema.parse(args));
         case 'memory.inspect':
