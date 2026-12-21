@@ -23,7 +23,7 @@ test("Vercel Connect probe binds exact Pandora user and keeps provider token ser
   const calls = [];
   const broker = new VercelConnectUserBroker({
     connector: CONNECTOR,
-    subjectId: PROFILE_ID,
+    subjectId: USER_ID,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       if (calls.length === 1) {
@@ -122,7 +122,7 @@ test("generic Vercel authentication failures do not become consent states", asyn
 test("Vercel Connect authorization uses exact user and bounded HTTPS return URL", async () => {
   const calls = [];
   const broker = new VercelConnectUserBroker({
-    subjectId: USER_ID,
+    subjectId: PROFILE_ID,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       return jsonResponse(200, {
