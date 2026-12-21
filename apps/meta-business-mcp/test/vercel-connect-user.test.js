@@ -10,7 +10,7 @@ const USER_ID = "e5f5744e-554b-4f92-aad2-3f58ae6a33ad";
 const PROFILE_ID = "M5IVyTc8kD8ISMgLz72ojNc2";
 const PLATFORM_TOKEN = "trusted-platform-workload-token-".padEnd(96, "t");
 const PROVIDER_TOKEN = "provider-user-token-that-must-never-leave-the-server";
-const CONNECTOR = "supabase/777";
+const CONNECTOR = "supabase/7777";
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
