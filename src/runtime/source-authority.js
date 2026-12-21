@@ -15,6 +15,10 @@ const PROJECT_KEY = /^[a-z0-9][a-z0-9._-]{0,79}$/;
 const POLICY_PATH = (0, path_1.resolve)(__dirname, '..', '..', 'SOURCE_AUTHORITY_POLICY.json');
 const TEMPORARY_MEMORY_BOOTSTRAP_KEYS = new Set(['pandoras-box-memory', 'plp-boracay']);
 const CANONICAL_SUPABASE_PROJECT_REF = 'jcyqixttuebxqqfkjonq';
+const GATEWAY_SUPABASE_PROJECT_REFS = new Set([CANONICAL_SUPABASE_PROJECT_REF, 'ezevdupejriywcwqaskl']);
+const MEMORY_SUPABASE_PROJECT_REFS = new Set(['xyefkykwuppbweabvvmk']);
+const GATEWAY_OPERATIONAL_REPOSITORIES = new Set(['besfeng23/pandoras-box']);
+const MEMORY_OPERATIONAL_REPOSITORIES = new Set(['besfeng23/memory', 'besfeng23/pandoras-box-memory']);
 
 function loadPolicy() {
     const parsed = JSON.parse((0, fs_1.readFileSync)(POLICY_PATH, 'utf8'));
@@ -86,16 +90,22 @@ function memoryProjectKeyForPlanArgs(args) {
     const canonicalMemoryRepo = typeof exports.sourceAuthorityPolicy.canonical?.memory_repository === 'string'
         ? exports.sourceAuthorityPolicy.canonical.memory_repository.trim().toLowerCase()
         : '';
-    if (repository && (repository === canonicalSourceRepo || repository === canonicalMemoryRepo)) {
+    if (repository && (repository === canonicalSourceRepo || repository === canonicalMemoryRepo || GATEWAY_OPERATIONAL_REPOSITORIES.has(repository))) {
         return canonicalMemoryProjectKey();
+    }
+    if (repository && MEMORY_OPERATIONAL_REPOSITORIES.has(repository)) {
+        return 'memory';
     }
     const projectRef = typeof args.projectRef === 'string' && args.projectRef.trim()
         ? args.projectRef.trim()
         : (typeof args.project_ref === 'string' && args.project_ref.trim()
             ? args.project_ref.trim()
             : '');
-    if (projectRef === CANONICAL_SUPABASE_PROJECT_REF) {
+    if (GATEWAY_SUPABASE_PROJECT_REFS.has(projectRef)) {
         return canonicalMemoryProjectKey();
+    }
+    if (MEMORY_SUPABASE_PROJECT_REFS.has(projectRef)) {
+        return 'memory';
     }
     return undefined;
 }
