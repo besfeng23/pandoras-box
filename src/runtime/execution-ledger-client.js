@@ -393,6 +393,10 @@ class ExecutionLedgerClient {
                 }, error);
             }
         }
+        if (!hydrated?.envelope || !['available', 'empty'].includes(hydrated.envelope.status) ||
+            (input.risk !== 'read' && hydrated.envelope.status !== 'available')) {
+            throw new ExecutionLedgerError('Required Pandora Memory context is unavailable', 503);
+        }
         const parsed = await this.request(vercelOidcToken, createPayload);
         const durablePlan = PlanResponseSchema.parse(parsed).plan;
         const plan = PlanSchema.parse({
@@ -414,6 +418,9 @@ class ExecutionLedgerClient {
                 contextEnvelope: hydrated.envelope,
             })
             : false;
+        if (!memoryContextRecorded) {
+            throw new ExecutionLedgerError('Pandora Memory context was not recorded', 503);
+        }
         return PlanSchema.parse({
             ...plan,
             memoryContext: hydrated.envelope,
