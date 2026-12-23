@@ -10,6 +10,11 @@ const observed = require("../docs/growth/evidence/fb004-20260925.json");
 const clock = { now: Date.parse("2026-09-25T09:00:00Z") };
 function valid() {
   const s = structuredClone(observed);
+  s.expected.repository = "besfeng23/pandoras-box";
+  s.primary.projects[0].repository = s.expected.repository;
+  s.primary.registries[0].canonical_repository = s.expected.repository;
+  memoryProject(s).github_owner = "besfeng23";
+  memoryProject(s).github_repository = "pandoras-box";
   s.primary.campaigns.find((c) => c.slug === s.expected.campaignSlug).provider_campaign_bound = true;
   s.primary.metaConnections = [{ organization_id: s.expected.organizationId, credential_reference_present: true }];
   s.memory.grants[0].allowed_record_types.push("outcome");
@@ -22,7 +27,10 @@ function rejects(name, mutate, expected) {
   test(name, () => { const s = valid(); mutate(s); assert.ok(codes(s).includes(expected)); });
 }
 test("observed gaps are reproduced, not converted into authorization", () => {
-  assert.deepEqual(codes(observed), ["META_CAMPAIGN_UNBOUND", "IDENTITY_MISSING", "MEMORY_PROPOSAL_CLASS_DENIED"]);
+  // The immutable September snapshot still names the retired owner. Current
+  // canonical policy rejects it at the trusted-manifest boundary before any
+  // historical provider evidence can be mistaken for present authority.
+  assert.deepEqual(codes(observed), ["INVALID_TRUSTED_MANIFEST"]);
   const r = auditIdentity(observed, clock);
   assert.equal(r.authorizationEffect, "none"); assert.equal(r.productionVerified, false);
 });
