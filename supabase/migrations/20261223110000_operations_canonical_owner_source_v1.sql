@@ -1,4 +1,4 @@
--- Add the canonical besfeng23 repositories to Operations Room exact-source validation.
+-- Add canonical besfeng23 source validation to Operations Room and Core release providers.
 -- Historical migrations remain immutable; this forward migration updates only the active validator.
 create or replace function private.pandora_ops_validate_spec_v1(s jsonb)
 returns void
@@ -52,7 +52,7 @@ begin
     join pg_namespace n on n.oid = p.pronamespace
     where p.prokind in ('f','p')
       and n.nspname in ('public','private')
-      and p.proname like 'pandora_ops_%'
+      and (p.proname like 'pandora_ops_%' or p.proname like 'pandora_core_%')
       and (
         pg_get_functiondef(p.oid) like '%pandora-rvw-314296438-20260820%'
         or pg_get_functiondef(p.oid) like '%318946998%'
@@ -82,7 +82,7 @@ begin
     join pg_namespace n on n.oid = p.pronamespace
     where p.prokind in ('f','p')
       and n.nspname in ('public','private')
-      and p.proname like 'pandora_ops_%'
+      and (p.proname like 'pandora_ops_%' or p.proname like 'pandora_core_%')
       and (
         pg_get_functiondef(p.oid) like '%pandora-rvw-314296438-20260820%'
         or pg_get_functiondef(p.oid) like '%318946998%'
