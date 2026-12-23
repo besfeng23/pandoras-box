@@ -23,7 +23,7 @@ const copy=(value)=>JSON.parse(JSON.stringify(value));
 function payload(kind="candidate",overrides={}) {
  const sha=kind==="candidate"?"a".repeat(40):"b".repeat(40);
  return {schema_version:1,observation_kind:kind,
-  repository:"pandora-rvw-314296438-20260820/pandoras-box",
+  repository:"besfeng23/pandoras-box",
   observed_at:new Date(now-60000).toISOString(),
   source:{sha,tree_sha:"c".repeat(40)},
   vercel:{team_id:"team_3yw1CN59ce4pj5SwyQGCAqN3",project_id:"prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk",
