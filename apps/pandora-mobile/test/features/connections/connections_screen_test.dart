@@ -28,7 +28,7 @@ void main() {
     expect(find.text('Partial'), findsOneWidget);
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('Pandora GitHub account'), findsOneWidget);
-    expect(find.textContaining('pandora-rvw-314296438-20260820'), findsNothing);
+    expect(find.textContaining('github-app-123456'), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('connections-verify-all')),
       findsOneWidget,
@@ -47,7 +47,7 @@ class _ConnectionsRepository extends FakeRepository {
         data: <ConnectionSummary>[
           ConnectionSummary(
             id: 'github-fixture',
-            name: 'GitHub Account — pandora-rvw-314296438-20260820',
+            name: 'GitHub Account — github-app-123456',
             purpose: 'Code, issues, and proposed changes',
             state: 'not_checked',
             status: 'Not checked yet',
