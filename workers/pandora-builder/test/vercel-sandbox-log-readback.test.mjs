@@ -18,7 +18,7 @@ function request() {
     projectId: ids.projectId,
     organizationId: ids.organizationId,
     projectVersionId: ids.versionId,
-    source: { kind: 'git_commit', repository: 'pandora-rvw-314296438-20260820/pandoras-box', commitSha: 'a'.repeat(40) },
+    source: { kind: 'git_commit', repository: 'besfeng23/pandoras-box', commitSha: 'a'.repeat(40) },
     authorizedCapability: 'build.project.execute',
     operation: 'build_project',
     environment: 'preview-build',
