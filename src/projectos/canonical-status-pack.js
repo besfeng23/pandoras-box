@@ -3,7 +3,7 @@
 const { createHash } = require("node:crypto");
 
 const { isConnectedMemoryStatus } = require("../tools/memory-response.js");
-const CANONICAL_REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const CANONICAL_REPOSITORY = "besfeng23/pandoras-box";
 const TRUSTED_EXTERNAL_REVIEW_APP_ID = 4785021;
 const TRUSTED_EXTERNAL_REVIEW_PROVIDER_CONTEXT = "external-review";
 const PROOF_STAGES = Object.freeze([
@@ -256,7 +256,7 @@ function buildCanonicalStatusPack(input) {
     && supabase.sourceArtifactSourceTreeSha === github.mainTreeSha
     && sourceArtifact.artifactName === `canonical-release-source-${github.mainSha}`
     && sourceArtifact.artifactUrl
-      === `https://api.github.com/repos/pandora-rvw-314296438-20260820/pandoras-box/actions/artifacts/${sourceArtifact.artifactId}`
+      === `https://api.github.com/repos/besfeng23/pandoras-box/actions/artifacts/${sourceArtifact.artifactId}`
     && sourceArtifact.event === "push"
     && sourceArtifact.workflowPath === ".github/workflows/canonical-release-evidence.yml"
     && Number.isSafeInteger(sourceArtifact.runId)
