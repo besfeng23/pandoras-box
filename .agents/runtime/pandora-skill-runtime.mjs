@@ -65,7 +65,7 @@ function capabilityFabric() {
   if (
     !parsed
     || parsed.schemaVersion !== '1.0.0'
-    || parsed.canonicalRepository !== 'pandora-rvw-314296438-20260820/pandoras-box'
+    || parsed.canonicalRepository !== 'besfeng23/pandoras-box'
     || parsed.principles?.catalogPresenceGrantsAuthority !== false
     || !Array.isArray(parsed.packs)
     || parsed.packs.length !== 48
