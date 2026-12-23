@@ -182,6 +182,12 @@ function portableSql(filename, source) {
       )
       .replaceAll('mbanatao-dc676069', 'mbanatao'),
   );
+  // Historical migrations stay byte-for-byte immutable in Git. The replay
+  // database applies current owner/team identities to validate present runtime
+  // behavior against besfeng23 without rewriting migration history.
+  transformed = transformed
+    .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23')
+    .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3');
   return transformed;
 }
 
