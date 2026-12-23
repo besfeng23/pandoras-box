@@ -41,7 +41,7 @@
   <script>
     (()=>{
       'use strict';
-      const OWNER='pandora-rvw-314296438-20260820',REPO='pandoras-box',API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+      const OWNER='besfeng23',REPO='pandoras-box',API=`https://api.github.com/repos/${OWNER}/${REPO}`;
       const loading=document.getElementById('loading'),error=document.getElementById('error'),content=document.getElementById('content'),latestEl=document.getElementById('latest'),historyEl=document.getElementById('history'),syncText=document.getElementById('syncText');
       const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n};
       const firstLine=s=>(s||'').split(/\r?\n/)[0].trim();
