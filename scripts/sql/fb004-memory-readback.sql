@@ -20,7 +20,7 @@ select jsonb_build_object(
     from pandora_memory_native.pandora_projects
     where id = '7c686cbd-d968-49d5-86cc-918f5e777bd2'
        or (
-         github_owner = 'pandora-rvw-314296438-20260820'
+         github_owner = 'besfeng23'
          and github_repository = 'pandoras-box'
        )
   ),
