@@ -1470,5 +1470,5 @@
     "catalog_version": "1.0.0",
     "source_base_sha": "f6b3759117db167bf9a2666f55fa290b77f116fe",
     "activation_policy": "Discovery index only; native skill files, native registries, runtime routing, and existing proof gates remain authoritative. Repository presence is not proof of runtime or production activation.",
-    "source_repository": "pandora-rvw-314296438-20260820/pandoras-box"
+    "source_repository": "besfeng23/pandoras-box"
 }
