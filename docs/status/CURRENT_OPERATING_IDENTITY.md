@@ -3,7 +3,7 @@
 Observed: 2026-12-23  
 Classification: **current operational identity** (not a historical status surface)
 
-Integrity-bound historical status snapshots and audit records remain unchanged. Live service state must be established through authenticated provider readbacks.
+Integrity-bound historical status snapshots and audit records remain unchanged. Live service state must be established through authenticated provider readbacks, including authenticated `GET /api/operator/status` on the existing service.
 
 ## Canonical source
 
