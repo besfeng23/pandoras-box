@@ -23,13 +23,6 @@
       "wildcard": "mbanatao/*",
       "match": "case_insensitive_owner",
       "status": "historical_only"
-    },
-    {
-      "type": "github_owner",
-      "value": "besfeng23",
-      "wildcard": "besfeng23/*",
-      "match": "case_insensitive_owner",
-      "status": "historical_only"
     }
   ],
   "recovery_era_siblings": [
