@@ -17,6 +17,8 @@ Integrity-bound historical status snapshots and audit records remain unchanged. 
 
 The retired `pandora-rvw-314296438-20260820` owner is historical evidence only. mbanatao/* is historical evidence only; neither identity is an operational Git source.
 
+Never commit bypass secrets, PATs, Supabase keys, Vercel tokens, or reviewer-app credentials.
+
 ## Existing Vercel service (preserve during migration)
 
 Live status must be confirmed through authenticated provider readbacks, including authenticated `GET /api/operator/status` on the existing service.
