@@ -47,7 +47,7 @@ async function fixture() {
   const spec = normalizeTask({ id: "connector-task", title: "Synthetic connector source task", lane: "backend", priority: 0,
     dependsOn: [], resources: [{ key: "source/fixture", mode: "write" }], requiredCapabilities: ["source.write"],
     maxCostMicros: 0, maxDurationSeconds: 600, maxAttempts: 2, risk: "source", acceptance: ["fixture exact source tests"],
-    source: { repository: "pandora-rvw-314296438-20260820/pandoras-box", baseSha: "a".repeat(40) } });
+    source: { repository: "besfeng23/pandoras-box", baseSha: "a".repeat(40) } });
   await rpc("pandora_ops_ingest_v1", { ...args, p_tasks: JSON.stringify([spec]) });
   await rpc("pandora_ops_control_v1", { ...args, p_expected_revision: 0, p_action: "resume" });
   const claim = await rpc("pandora_ops_claim_v1", { ...args, p_task_key: spec.id, p_worker_key: "fixture-worker", p_task_revision: 0, p_control_revision: 1 });
