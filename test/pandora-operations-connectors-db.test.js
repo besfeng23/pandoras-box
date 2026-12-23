@@ -33,6 +33,7 @@ test.before(async () => {
     create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text not null,source_commit text,required_check_profile text,completed_at timestamptz);
     create function extensions.digest(data bytea,algorithm text) returns bytea language plpgsql immutable as $$ begin if algorithm<>'sha256' then raise exception 'unsupported digest'; end if; return pg_catalog.sha256(data); end $$;`);
   await db.exec(fs.readFileSync(path.join(__dirname, "../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"), "utf8"));
+  await db.exec(fs.readFileSync(path.join(__dirname, "../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"), "utf8"));
   await db.exec(fs.readFileSync(path.join(__dirname, "../packages/pandora-operations-connectors/delivery-schema.sql"), "utf8"));
 });
 test.after(async () => { await db?.close(); });
