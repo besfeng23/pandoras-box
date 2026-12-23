@@ -1,5 +1,5 @@
 /** Immutable identity of the merged #728 foundation. This is not release authority. */
-export const REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+export const REPOSITORY = "besfeng23/pandoras-box";
 export const PROJECT_REF = "jcyqixttuebxqqfkjonq";
 export const SOURCE_SHA = "23441474c590d35902a1790b3c2cfa9130dc9109";
 export const MIGRATION_VERSION = "20260925101319";
