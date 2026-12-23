@@ -21,7 +21,7 @@ test("memoryProjectKeyForPlanArgs derives canonical or explicit project keys and
 
   assert.equal(
     memoryProjectKeyForPlanArgs({
-      repository: "pandora-rvw-314296438-20260820/pandoras-box-memory",
+      repository: "besfeng23/pandoras-box-memory",
     }),
     "mcpmaster-pandoras-box",
   );
