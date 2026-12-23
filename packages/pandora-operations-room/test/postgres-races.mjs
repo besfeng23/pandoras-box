@@ -30,6 +30,7 @@ async function snapshot(s){return (await sql(`select public.pandora_ops_snapshot
 test.before(async()=>{
  await sql(`create role anon;create role authenticated;create role service_role;create schema private;create schema extensions;create extension pgcrypto with schema extensions;create table public.organizations(id uuid primary key);create table public.memberships(organization_id uuid,user_id uuid,role text,status text);create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text,source_commit text,required_check_profile text,completed_at timestamptz);`);
  await sql(await readFile(new URL('../../../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql',import.meta.url),'utf8'));
+ await sql(await readFile(new URL('../../../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql',import.meta.url),'utf8'));
 });
 test('two PostgreSQL sessions cannot claim one task for different workers',async()=>{
  const s=await setup();await ingest(s,[spec('A')]);const r=await Promise.all([callInTransaction(claimExpr(s,'A','W1'),true),callInTransaction(claimExpr(s,'A','W2'),true)]);
