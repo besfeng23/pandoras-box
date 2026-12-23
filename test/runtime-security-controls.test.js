@@ -286,7 +286,7 @@ test('operator execution rejects a substituted ledger plan identity or state', a
 
 test('execution payload hashes are canonical and bind tool plus exact arguments', () => {
   const left = executionPayloadHash('github.create-issue', { owner: 'besfeng23', repo: 'pandoras-box', title: 'x' });
-  const reordered = executionPayloadHash('github.create-issue', { title: 'x', repo: 'Pandoras-box', owner: 'banataosystems' });
+  const reordered = executionPayloadHash('github.create-issue', { title: 'x', repo: 'pandoras-box', owner: 'besfeng23' });
   const changed = executionPayloadHash('github.create-issue', { owner: 'besfeng23', repo: 'pandoras-box', title: 'y' });
   assert.equal(left, reordered);
   assert.notEqual(left, changed);
