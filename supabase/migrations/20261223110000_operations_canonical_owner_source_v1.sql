@@ -55,6 +55,7 @@ begin
       and p.proname like 'pandora_ops_%'
       and (
         pg_get_functiondef(p.oid) like '%pandora-rvw-314296438-20260820%'
+        or pg_get_functiondef(p.oid) like '%318946998%'
         or pg_get_functiondef(p.oid) like '%banataosystems/Pandoras-box%'
         or pg_get_functiondef(p.oid) like '%banataosystems/pandoras-box-memory%'
         or pg_get_functiondef(p.oid) like '%team_IcdJUnzLi5wUN1GD8ALHyjF7%'
@@ -64,6 +65,7 @@ begin
   loop
     definition := pg_get_functiondef(fn.oid);
     definition := replace(definition, 'pandora-rvw-314296438-20260820', 'besfeng23');
+    definition := replace(definition, '318946998', '136943241');
     definition := replace(definition, 'banataosystems/Pandoras-box', 'besfeng23/pandoras-box');
     definition := replace(definition, 'banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory');
     definition := replace(definition, 'team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3');
