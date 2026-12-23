@@ -7,7 +7,7 @@ const {
 } = require("../src/runtime/github-connect-resolver.js");
 
 const OIDC = "v".repeat(80);
-const REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const REPOSITORY = "besfeng23/pandoras-box";
 const CONNECTOR = "github/pandora";
 const INSTALLATION = "173093145";
 
