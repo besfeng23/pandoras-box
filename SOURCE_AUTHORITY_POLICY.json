@@ -1,6 +1,6 @@
 {
   "schema_version": "1.2.0",
-  "effective_date": "2026-09-01",
+  "effective_date": "2026-12-23",
   "project_key": "mcpmaster-pandoras-box",
   "mode": "fail_closed",
   "canonical": {
@@ -21,6 +21,13 @@
       "type": "github_owner",
       "value": "mbanatao",
       "wildcard": "mbanatao/*",
+      "match": "case_insensitive_owner",
+      "status": "historical_only"
+    },
+    {
+      "type": "github_owner",
+      "value": "pandora-rvw-314296438-20260820",
+      "wildcard": "pandora-rvw-314296438-20260820/*",
       "match": "case_insensitive_owner",
       "status": "historical_only"
     }
@@ -68,7 +75,7 @@
     "treat_deprecated_repository_metadata_as_proof_of_current_source_parity",
     "overwrite_newer_banataosystems_or_Pandora_evidence",
     "cite_integrity_bound_historical_status_surfaces_as_current_state",
-    "recreate_canonical_vercel_project_or_production_alias"
+    "replace_existing_vercel_project_or_move_existing_production_alias"
   ],
   "permitted_historical_uses": [
     "forensic_read",
