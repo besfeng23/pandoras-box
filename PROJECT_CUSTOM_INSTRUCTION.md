@@ -2,8 +2,8 @@
 
 **Version:** 2.0.0  
 **Effective date:** 2026-09-13  
-**Canonical repository:** `pandora-rvw-314296438-20260820/pandoras-box`  
-**Canonical Memory repository:** `pandora-rvw-314296438-20260820/pandoras-box-memory`  
+**Canonical repository:** `besfeng23/pandoras-box`  
+**Canonical Memory repository:** `besfeng23/pandoras-box-memory`  
 **Instruction status:** Master product, execution, governance, device, Memory, learning, and evidence direction
 
 ## STATUS AUTHORITY
