@@ -13,7 +13,7 @@ const HEAD = "3e38b571ae963cc663e622fc1a75d5578b6fb7a2";
 const MERGE = "d".repeat(40), MAIN = "e".repeat(40);
 const RELEASE_KEY = "pandora-native-release-v1";
 const RELEASE_PRINCIPAL = "vercel:mcpmaster:operations-native-release-v1";
-const FB025_SPEC = "a9cebabf19bbac53eaab1d27b4394efc8d1d943549bdbb1fc1ecda486ee7aefc";
+const FB025_SPEC = "899e247e8b92018b17e5801178ebc80143e81135d7c13d20fe5fe96c99130e40";
 const FB025_BASE = "f4675344f99a3d2cc23a9c360c9512826e921c5c";
 const FB025_ACCEPTANCE = ["Schema distinguishes verified fact, user decision, provider evidence, inference, assumption, and superseded information."];
 let db;
@@ -187,7 +187,6 @@ test.before(async () => {
       end$$;
   `);
   await db.exec(migration("20260925101319_pandora_operations_room_runtime_v1.sql"));
-  await db.exec(migration("20261223110000_operations_canonical_owner_source_v1.sql"));
   await db.exec(migration("20260926045200_operations_native_verification_v1.sql"));
   await db.exec(`
     create table private.github_fixture(path text primary key,response jsonb not null,next_response jsonb,seen integer default 0);
@@ -248,6 +247,7 @@ test.before(async () => {
     end $$;
   `);
   await db.exec(migration("20260928190000_operations_merged_release_reconciliation_v1.sql"));
+  await db.exec(migration("20261223110000_operations_canonical_owner_source_v1.sql"));
 });
 test.after(async () => { await db?.close(); });
 
