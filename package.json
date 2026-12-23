@@ -110,10 +110,10 @@
         "zod": "4.6.7"
     },
     "devDependencies": {
-        "@electric-sql/pglite": "0.5.8",
+        "@electric-sql/pglite": "0.6.3",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
-        "@types/node": "^26.6.4",
+        "@types/node": "^26.6.12",
         "@types/three": "^0.158.3",
         "@types/ws": "^8.5.10",
         "ts-node": "^10.9.0",
