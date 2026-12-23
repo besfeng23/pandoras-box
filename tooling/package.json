@@ -24,7 +24,12 @@
     "@posthog/cli": "0.18.0",
     "knip": "6.34.0",
     "supabase": "2.116.0",
-    "vercel": "69.5.0"
+    "vercel": "69.5.0",
+    "@mapbox/node-pre-gyp": "2.0.4-pre.0",
+    "@vercel/fun": "1.4.1",
+    "@vercel/nft": "1.11.22",
+    "@vercel/python-analysis": "0.16.3",
+    "modern-tar": "0.8.7"
   },
   "overrides": {
     "@modelcontextprotocol/sdk": "1.32.1",
