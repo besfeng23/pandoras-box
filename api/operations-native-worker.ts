@@ -36,7 +36,7 @@ const MEMORY_PROOF_URL =
   "https://mcpmaster-mk0h1rinp-mbanatao.vercel.app/operations-memory-canary.json";
 // Historical approval evidence from the retired GitHub owner; retained for provenance only.
 const MEMORY_APPROVAL_REF =
-  "https://github.com/pandora-rvw-314296438-20260820/pandoras-box/issues/714#issuecomment-5844397041";
+  "historical-github-issue-comment:5844397041";
 const MEMORY_ROLLBACK_REF =
   "vercel:deployment:dpl_GmGhiKuCBkQir6u1WQMFtLEwtjpo:source:ba9b12c1b2d1be70bf104e856c352c57e20ccef9";
 
