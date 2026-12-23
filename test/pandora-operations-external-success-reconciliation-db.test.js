@@ -260,7 +260,6 @@ test.before(async () => {
 		create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
 	`);
 	await db.exec(runtimeMigration);
-	await db.exec(canonicalOwnerMigration);
 	await db.exec(`
 		create table private.pandora_ops_source_execution_receipts (
 			organization_id uuid not null,project_id uuid not null,task_key text not null,
@@ -280,6 +279,7 @@ test.before(async () => {
 	`);
 	await db.exec(reconciliationMigration);
 	await db.exec(staleBaseMigration);
+	await db.exec(canonicalOwnerMigration);
 });
 
 test.after(async () => {
