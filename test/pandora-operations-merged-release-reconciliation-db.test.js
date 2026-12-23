@@ -187,6 +187,7 @@ test.before(async () => {
       end$$;
   `);
   await db.exec(migration("20260925101319_pandora_operations_room_runtime_v1.sql"));
+  await db.exec(migration("20261223110000_operations_canonical_owner_source_v1.sql"));
   await db.exec(migration("20260926045200_operations_native_verification_v1.sql"));
   await db.exec(`
     create table private.github_fixture(path text primary key,response jsonb not null,next_response jsonb,seen integer default 0);
