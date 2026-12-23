@@ -1,48 +1,76 @@
 # Canonical deployment target
 
-Updated: 2026-12-23 (Asia/Manila)
+Updated: 2026-09-12 (Asia/Manila)
 
 ## Source of truth
 
-- Canonical GitHub repository: `besfeng23/pandoras-box`
+- Canonical GitHub repository: `pandora-rvw-314296438-20260820/pandoras-box`
 - Canonical branch: `main`
-- Canonical Memory repository: `besfeng23/pandoras-box-memory`
-- Verified source baseline for the parallel migration: `a310c5c1508c6c231d06a935e22e2833e3d16ecf`
-- Historical repositories and audit artifacts remain evidence only; they are not active runtime authorities.
+- `mbanatao/mcpmaster` is recovery provenance only and MUST NOT be used as an operational deployment source.
+- Production changes must be traceable to merged canonical source and provider readback.
 
-## Vercel targets
+## Vercel target
 
-- Team: `mbanatao` (`team_3yw1CN59ce4pj5SwyQGCAqN3`)
-- Existing service: project `mcpmaster` (`prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk`), currently serving `mcpmaster.vercel.app`.
-- Parallel target project: `pandoras-box-sincera` (creation and deployment pending provider permission).
-- Parallel target hostname: `pandoras-box.sincera.chat`.
-- Source delivery must use the canonical repository's exact source through CLI/tarball upload; do not attach the blocked legacy GitHub integration.
-- Keep `mcpmaster.vercel.app` available throughout the dual-host migration. Do not move MCP clients until health, OAuth metadata, Memory health, GitHub identity, and required repository reads are independently verified.
+- Existing Vercel project: `mcpmaster`
+- Project ID: `prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk`
+- Team ID: `team_3yw1CN59ce4pj5SwyQGCAqN3`
+- Team slug: `mbanatao`
+- Canonical customer-facing production origin: `https://pandoras-box-system.vercel.app`
+- Compatibility alias: `https://mcpmaster.vercel.app`
+- Additional project aliases may remain while they resolve to the same Vercel project identity.
 
-The parallel project is additive. It does not rename, replace, pause, delete, or reconfigure the existing `mcpmaster` service. Root, `www`, and existing TXT records for `sincera.chat` are outside this hostname change.
+The Vercel project ID and project name remain unchanged so the existing workload identity and rollback history remain stable. The Git source is the canonical Pandora repository and `main`; do not create a replacement Vercel project merely to rename the product-facing domain. The Vercel team identity above is provider-read live truth as of 2026-09-12 and supersedes the historical team ID previously stored in this file.
 
 ## Supabase targets
 
-- MCP Auth/OAuth and its ledger: `ezevdupejriywcwqaskl` (`https://ezevdupejriywcwqaskl.supabase.co`).
-- Pandora Memory database: Tokyo project `xyefkykwuppbweabvvmk`.
-- The runtime's separate Supabase provider-management catalog currently resolves through the existing `mcpmaster-supabase-control` endpoint on `jcyqixttuebxqqfkjonq`. This is not the MCP Auth/OAuth ledger or the Tokyo Memory database; do not redirect it without verifying the replacement function and account catalog.
+Pandora intentionally uses two Supabase projects with separate responsibilities:
 
-Preserve the existing Edge Functions, schemas, RLS policies, grants, ledger, and Memory runtime. The new Vercel project must point its MCP Auth configuration at `ezevdupejriywcwqaskl` and retain the Memory service origin that is backed by Tokyo Supabase.
+- Primary application/control plane: `jcyqixttuebxqqfkjonq`
+- Pandora Memory/runtime boundary: `xyefkykwuppbweabvvmk`
 
-## GitHub identity
+Keep the control plane separate. Application authorization and control operations remain on `jcyqixttuebxqqfkjonq`.
 
-- Canonical owner: `besfeng23`.
-- Canonical repository allowlist must include `besfeng23/pandoras-box`.
-- New project GitHub access must use a fresh PAT belonging to `besfeng23`; do not reuse the legacy reviewer token.
-- Keep GitHub mutations disabled for the initial read-only verification.
-- Do not copy `PANDORA_TRUSTED_EXTERNAL_REVIEW_APP_ID` into the new project.
+Pandora Memory runs on `xyefkykwuppbweabvvmk`, using the isolated
+`pandora_memory_native` schema and `pandora_memory_runtime` role.
 
-## Deployment and verification rules
+The Tokyo project also hosts existing PLP and Pandora Connect workloads.
+Their existing tables, schemas, RLS policies and grants must remain unchanged.
+The Memory runtime role must have zero table privileges on `public`,
+`plp_runtime` and `pandora_connect`, and no schema usage on the latter
+two schemas.
 
-1. Preserve the existing Vercel project and all live services.
-2. Deploy the exact reviewed source SHA without enabling the blocked GitHub project integration.
-3. Add only the `pandoras-box.sincera.chat` subdomain; do not change the apex, `www`, or existing TXT records.
-4. Add the new OAuth redirect/issuer URLs to the MCP Auth project only after reading its current allowlist and preserving all existing entries.
-5. Verify `/health`, OAuth metadata, `memory.health`, GitHub identity `besfeng23`, and read-only access to `besfeng23/Nomothea` and `besfeng23/rullan-borromeo`.
-6. Keep client traffic on `mcpmaster.vercel.app` until all checks pass and the owner explicitly authorizes traffic migration.
-7. Never commit PATs, Vercel tokens, Supabase service-role keys, OIDC tokens, or other credentials.
+This is logical schema/role isolation within a shared Supabase project,
+not physical database isolation. Privileged database administrators
+retain their normal administrative authority.
+
+The former Sydney Memory project `ivmvufhcsezyhczzondn` is not a runtime
+target. Do not unblock it or send new Memory requests to it.
+
+Growth Learning is a separate action contract. Its outbox remains
+unclaimed until a reviewed Tokyo-compatible adapter is available.
+
+Canonical governed Edge Functions defined by repository configuration must keep their declared JWT boundary. `mcpmaster-supabase-control` is the documented custom-workload-auth exception and validates Vercel OIDC in the function path rather than using a user JWT at the Supabase gateway.
+
+## Current provider truth
+
+As verified on 2026-09-12:
+
+- Vercel project `mcpmaster` is owned by team `mbanatao` (`team_3yw1CN59ce4pj5SwyQGCAqN3`).
+- Vercel is linked to `pandora-rvw-314296438-20260820/pandoras-box`.
+- Exact-SHA production deployments from canonical merged `main` are supported through the governed Pandora Vercel deployment lane.
+- `pandoras-box-system.vercel.app` and `mcpmaster.vercel.app` resolve within that same project identity.
+- The prior suspended-repository linkage described in older recovery notes is historical and no longer an active repair instruction.
+- `pandora-user-admin` is deployed from canonical merged source with `verify_jwt=true`.
+
+## Deployment rules
+
+1. Merge significant source changes through an independently reviewable PR/checkpoint.
+2. Preserve the existing Vercel project ID, Supabase project refs, and intentional two-project boundary.
+3. Deploy Edge Functions from merged canonical source; do not hand-edit production-only copies.
+4. Keep service-role keys, PATs, Vercel tokens, OIDC tokens, and protection-bypass values out of Git and semantic memory.
+5. Treat temporary recovery transports/functions as noncanonical unless a current source dependency proves they are still required.
+6. Verify exact source SHA, required GitHub checks, Supabase migration/function parity, provider deployment state, and runtime health before declaring a release converged.
+
+## Safety
+
+Never commit GitHub PATs, Vercel access tokens, Supabase service-role keys, OIDC tokens, automation-bypass secrets, or any other credentials to this repository or semantic memory.
