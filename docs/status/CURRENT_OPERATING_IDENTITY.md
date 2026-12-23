@@ -15,9 +15,11 @@ Integrity-bound historical status snapshots and audit records remain unchanged. 
 | Memory repository | `besfeng23/pandoras-box-memory` |
 | Operating source of truth | Pandora Memory hard-canon + exact committed source on this repository |
 
-The retired `pandora-rvw-314296438-20260820` owner and all `mbanatao/*` repositories are historical evidence only. They are not operational Git identities.
+The retired `pandora-rvw-314296438-20260820` owner is historical evidence only. `mbanatao/*` is historical evidence only; neither identity is an operational Git source.
 
 ## Existing Vercel service (preserve during migration)
+
+Live status must be confirmed through authenticated provider readbacks, including authenticated `GET /api/operator/status` on the existing service.
 
 | Field | Value |
 | --- | --- |
