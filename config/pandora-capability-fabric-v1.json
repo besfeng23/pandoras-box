@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "catalogVersion": "1.0.0",
-  "canonicalRepository": "pandora-rvw-314296438-20260820/pandoras-box",
+  "canonicalRepository": "besfeng23/pandoras-box",
   "authority": "Pandora capability fabric",
   "principles": {
     "catalogPresenceGrantsAuthority": false,
