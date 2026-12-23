@@ -37,7 +37,8 @@ Do not migrate MCP clients until the new endpoint passes the health, OAuth, Memo
 
 Pandora uses separate backend responsibilities:
 
-- MCP Auth/OAuth and execution ledger hostname supplied by the owner: `https://ezevdupejriywcqaskl.supabase.co`.
+- MCP Auth/OAuth Supabase project: `ezevdupejriywcwqaskl` (active; `pandora-mcp-legacy-auth` and `pandora-memory-owner-auth` are deployed, with membership and legacy identity-binding tables present).
+- Execution ledger: not yet verified on that project. Its current inventory has no `mcpmaster-supabase-control` Edge Function or execution-ledger tables. The runtime ledger/control clients still reference `jcyqixttuebxqqfkjonq`; do not repoint them until the intended ledger schema, function, and data parity are verified.
 - Pandora Memory database: Tokyo project `xyefkykwuppbweabvvmk`.
 - Pandora Memory health currently reports `ok: true` through the connected Memory service.
 
@@ -58,9 +59,9 @@ Keep the Memory runtime on Tokyo. Do not redirect Memory requests to the former 
 1. Deploy the exact reviewed `main` SHA from `besfeng23/pandoras-box`.
 2. Attach only `pandoras-box.sincera.chat`; preserve apex, `www`, and existing TXT records.
 3. Read and preserve Supabase Auth redirect/issuer allowlists, then add the new endpoint URLs without removing existing values.
-4. Verify `/health`, OAuth metadata, and Tokyo `memory.health`.
-5. Verify GitHub MCP identity is `besfeng23), not the retired numeric account identity.
-6. Verify read-only access to `besfeng23/Nomothea` and `besfeng23/rullan-borromeo`.
+4. Verify `/health`, OAuth metadata, and Tokyo `memory.health` (`ok: true`, `pandora-connected`).
+5. Verify GitHub MCP identity is `besfeng23` (numeric ID `136943241`), not the retired numeric account identity `318946998`.
+6. Verify read-only GET access to `besfeng23/Nomothea` and `besfeng23/rullan-borromeo`.
 7. Keep clients on `mcpmaster.vercel.app` until every check passes and the owner explicitly authorizes migration.
 
 ## Safety
