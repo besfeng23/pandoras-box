@@ -186,9 +186,16 @@ function portableSql(filename, source) {
   // database applies current owner/team identities to validate present runtime
   // behavior against besfeng23 without rewriting migration history.
   transformed = transformed
-    .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23')
-    .replaceAll('banataosystems/Pandoras-box', 'besfeng23/pandoras-box')
-    .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory')
+    .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23');
+  // This historical convergence migration deliberately searches for the
+  // pre-migration banataosystems literals. Preserve those search sentinels in
+  // that one file while retargeting its replacement values to besfeng23.
+  if (filename !== '20260901035000_align_recovery_authority_and_vercel_scope.sql') {
+    transformed = transformed
+      .replaceAll('banataosystems/Pandoras-box', 'besfeng23/pandoras-box')
+      .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory');
+  }
+  transformed = transformed
     .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3')
     .replaceAll('mbanatao-dc676069', 'mbanatao');
   return transformed;
