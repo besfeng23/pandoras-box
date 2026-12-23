@@ -190,7 +190,11 @@ function portableSql(filename, source) {
   // This historical convergence migration deliberately searches for the
   // pre-migration banataosystems literals. Preserve those search sentinels in
   // that one file while retargeting its replacement values to besfeng23.
-  if (filename !== '20260901035000_align_recovery_authority_and_vercel_scope.sql') {
+  const preservesLegacySentinels = new Set([
+    '20260901035000_align_recovery_authority_and_vercel_scope.sql',
+    '20260901040000_align_recovery_authority_constraints.sql',
+  ]).has(filename);
+  if (!preservesLegacySentinels) {
     transformed = transformed
       .replaceAll('banataosystems/Pandoras-box', 'besfeng23/pandoras-box')
       .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory')
