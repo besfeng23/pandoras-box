@@ -9,8 +9,8 @@ const rulesetMigrationPath = 'supabase/migrations/20260909042500_projectos_rules
 const rulesetMigration = fs.readFileSync(rulesetMigrationPath, 'utf8');
 const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 
-test('Git merges cannot auto-deploy Pandora production', () => {
-  assert.equal(vercel.git.deploymentEnabled, false);
+test('Git merges cannot auto-deploy Pandora production while preview branches remain eligible', () => {
+  assert.deepEqual(vercel.git.deploymentEnabled, { main: false });
 });
 
 test('canonical GitHub reconciliation reads the exact expected ref', () => {
