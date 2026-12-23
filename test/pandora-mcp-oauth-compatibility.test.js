@@ -268,7 +268,7 @@ test("capability fabric and Memory owner tools preserve read scopes and plan-onl
   });
   assert.equal(listed.statusCode, 200);
   const tools = listed.body.result.tools;
-  assert.equal(tools.length, 65);
+  assert.equal(tools.length, 81);
   assert.equal(JSON.stringify(tools).includes("ProjectOS"), false);
   for (const name of [
     "pandora_capability_catalog",
