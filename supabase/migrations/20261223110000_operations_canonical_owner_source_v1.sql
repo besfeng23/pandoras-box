@@ -37,3 +37,61 @@ begin
  elsif s->>'risk'='source' then raise exception 'OPS_EXACT_SOURCE_REQUIRED'; end if;
 end;
 $$;
+
+-- Rebind the remaining active Operations Room provider/reconciliation functions.
+-- Historical migration files and audit rows remain immutable; only executable
+-- function definitions are normalized to the canonical owner and exact spec hash.
+do $$
+declare
+  fn record;
+  definition text;
+begin
+  for fn in
+    select p.oid
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where p.prokind in ('f','p')
+      and n.nspname in ('public','private')
+      and p.proname like 'pandora_ops_%'
+      and (
+        pg_get_functiondef(p.oid) like '%pandora-rvw-314296438-20260820%'
+        or pg_get_functiondef(p.oid) like '%banataosystems/Pandoras-box%'
+        or pg_get_functiondef(p.oid) like '%banataosystems/pandoras-box-memory%'
+        or pg_get_functiondef(p.oid) like '%team_IcdJUnzLi5wUN1GD8ALHyjF7%'
+        or pg_get_functiondef(p.oid) like '%mbanatao-dc676069%'
+        or pg_get_functiondef(p.oid) like '%a9cebabf19bbac53eaab1d27b4394efc8d1d943549bdbb1fc1ecda486ee7aefc%'
+      )
+  loop
+    definition := pg_get_functiondef(fn.oid);
+    definition := replace(definition, 'pandora-rvw-314296438-20260820', 'besfeng23');
+    definition := replace(definition, 'banataosystems/Pandoras-box', 'besfeng23/pandoras-box');
+    definition := replace(definition, 'banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory');
+    definition := replace(definition, 'team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3');
+    definition := replace(definition, 'mbanatao-dc676069', 'mbanatao');
+    definition := replace(definition,
+      'a9cebabf19bbac53eaab1d27b4394efc8d1d943549bdbb1fc1ecda486ee7aefc',
+      '899e247e8b92018b17e5801178ebc80143e81135d7c13d20fe5fe96c99130e40');
+    execute definition;
+  end loop;
+
+  if exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where p.prokind in ('f','p')
+      and n.nspname in ('public','private')
+      and p.proname like 'pandora_ops_%'
+      and (
+        pg_get_functiondef(p.oid) like '%pandora-rvw-314296438-20260820%'
+        or pg_get_functiondef(p.oid) like '%318946998%'
+        or pg_get_functiondef(p.oid) like '%banataosystems/Pandoras-box%'
+        or pg_get_functiondef(p.oid) like '%banataosystems/pandoras-box-memory%'
+        or pg_get_functiondef(p.oid) like '%team_IcdJUnzLi5wUN1GD8ALHyjF7%'
+        or pg_get_functiondef(p.oid) like '%mbanatao-dc676069%'
+        or pg_get_functiondef(p.oid) like '%a9cebabf19bbac53eaab1d27b4394efc8d1d943549bdbb1fc1ecda486ee7aefc%'
+      )
+  ) then
+    raise exception 'legacy Pandora authority remains in active Operations Room functions';
+  end if;
+end
+$$;
