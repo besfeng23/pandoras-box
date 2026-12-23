@@ -59,7 +59,7 @@ test('durable execution rejects a claimed payload mismatch before provider execu
         requestId: REQUEST_ID,
         tool: 'github.get-repository',
         risk: 'read',
-        args: { owner: 'banataosystems', repo: 'Pandoras-box' },
+        args: { owner: 'besfeng23', repo: 'pandoras-box' },
         payloadHash: '0'.repeat(64),
         status: 'executing',
       };
@@ -179,7 +179,7 @@ test('non-OIDC mutation execution requires the durable ledger despite a valid st
   });
   const app = runtime(ledger, async (tool) => {
     executedTools.push(tool);
-    return { full_name: 'pandora-rvw-314296438-20260820/pandoras-box' };
+    return { full_name: 'besfeng23/pandoras-box' };
   });
 
   await withServer(app, async (origin) => {
@@ -188,7 +188,7 @@ test('non-OIDC mutation execution requires the durable ledger despite a valid st
       headers: protectedHeaders(),
       body: JSON.stringify({
         tool: 'github.get-repository',
-        args: { owner: 'banataosystems', repo: 'Pandoras-box' },
+        args: { owner: 'besfeng23', repo: 'pandoras-box' },
       }),
     });
     assert.equal(readResponse.status, 200);
@@ -266,8 +266,8 @@ test('operator execution rejects a substituted ledger plan identity or state', a
         requestId: REQUEST_ID,
         tool: 'github.get-repository',
         risk: 'read',
-        args: { owner: 'banataosystems', repo: 'Pandoras-box' },
-        payloadHash: executionPayloadHash('github.get-repository', { owner: 'banataosystems', repo: 'Pandoras-box' }),
+        args: { owner: 'besfeng23', repo: 'pandoras-box' },
+        payloadHash: executionPayloadHash('github.get-repository', { owner: 'besfeng23', repo: 'pandoras-box' }),
         status: 'executing',
       };
     },
@@ -285,20 +285,20 @@ test('operator execution rejects a substituted ledger plan identity or state', a
 });
 
 test('execution payload hashes are canonical and bind tool plus exact arguments', () => {
-  const left = executionPayloadHash('github.create-issue', { owner: 'banataosystems', repo: 'Pandoras-box', title: 'x' });
+  const left = executionPayloadHash('github.create-issue', { owner: 'besfeng23', repo: 'pandoras-box', title: 'x' });
   const reordered = executionPayloadHash('github.create-issue', { title: 'x', repo: 'Pandoras-box', owner: 'banataosystems' });
-  const changed = executionPayloadHash('github.create-issue', { owner: 'banataosystems', repo: 'Pandoras-box', title: 'y' });
+  const changed = executionPayloadHash('github.create-issue', { owner: 'besfeng23', repo: 'pandoras-box', title: 'y' });
   assert.equal(left, reordered);
   assert.notEqual(left, changed);
 });
 
 test('provider mutation, allowlist, scope, and confirmation controls stay enforced', async () => {
-  const args = { owner: 'banataosystems', repo: 'Pandoras-box', title: 'x' };
+  const args = { owner: 'besfeng23', repo: 'pandoras-box', title: 'x' };
   await assert.rejects(
     executeTool('github.create-issue', args, {
       github: {
         id: 'fixture', label: 'fixture', baseUrl: 'https://api.github.com', token: 'not-used',
-        allowMutations: false, allowedRepositories: ['pandora-rvw-314296438-20260820/pandoras-box'], grantedScopes: ['issues:write'],
+        allowMutations: false, allowedRepositories: ['besfeng23/pandoras-box'], grantedScopes: ['issues:write'],
       },
     }),
     /mutations are disabled/i,
@@ -316,14 +316,14 @@ test('provider mutation, allowlist, scope, and confirmation controls stay enforc
     executeTool('github.create-issue', args, {
       github: {
         id: 'fixture', label: 'fixture', baseUrl: 'https://api.github.com', token: 'not-used',
-        allowMutations: true, allowedRepositories: ['pandora-rvw-314296438-20260820/pandoras-box'], grantedScopes: [],
+        allowMutations: true, allowedRepositories: ['besfeng23/pandoras-box'], grantedScopes: [],
       },
     }),
     /missing required scope/i,
   );
   assert.throws(
     () => assertManifestConfirmation('github.delete-repository-api', {
-      owner: 'banataosystems', repo: 'Pandoras-box', confirmation: 'DELETE wrong/repository',
+      owner: 'besfeng23', repo: 'pandoras-box', confirmation: 'DELETE wrong/repository',
     }),
     /Confirmation must exactly equal/,
   );
@@ -331,10 +331,10 @@ test('provider mutation, allowlist, scope, and confirmation controls stay enforc
 
 test('high-impact destructive actions remain behind the separate break-glass gate', () => {
   const args = {
-    owner: 'pandora-rvw-314296438-20260820',
+    owner: 'besfeng23',
     repo: 'pandoras-box',
     pathSegments: [],
-    confirmation: 'DELETE pandora-rvw-314296438-20260820/pandoras-box',
+    confirmation: 'DELETE besfeng23/pandoras-box',
   };
   assertManifestConfirmation('github.delete-repository-api', args);
   assert.throws(() => assertHighImpactPolicy('github.delete-repository-api', args, false), /disabled by default/);
@@ -355,7 +355,7 @@ test('Vercel OIDC GitHub control catalog outranks legacy GITHUB_TOKEN', async ()
     const calls = [];
     globalThis.fetch = async (url, options) => {
       calls.push({ url: String(url), options });
-      return new Response(JSON.stringify({ ok: true, accounts: [{ id: 'github-primary', label: 'GitHub Account — banataosystems', authMode: 'pat', token: 'governed-vault-token', allowMutations: true, baseUrl: 'https://api.github.com', login: 'banataosystems', allowedRepositories: ['pandora-rvw-314296438-20260820/pandoras-box'], grantedScopes: ['identity:read'] }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify({ ok: true, accounts: [{ id: 'github-primary', label: 'GitHub Account — besfeng23', authMode: 'pat', token: 'governed-vault-token', allowMutations: true, baseUrl: 'https://api.github.com', login: 'besfeng23', allowedRepositories: ['besfeng23/pandoras-box'], grantedScopes: ['identity:read'] }] }), { status: 200, headers: { 'content-type': 'application/json' } });
     };
     const configuration = await buildToolConfiguration('github.get-me', { vercelOidcToken: 'v'.repeat(80) });
     assert.equal(calls.length, 1);
@@ -378,7 +378,7 @@ test('legacy GITHUB_TOKEN remains available without OIDC', async () => {
     process.env.GITHUB_TOKEN = 'legacy-environment-token';
     process.env.GITHUB_ALLOW_MUTATIONS = 'true';
     process.env.MCPMASTER_GITHUB_ACCOUNT_ID = 'github-primary';
-    process.env.GITHUB_ALLOWED_REPOSITORIES = 'pandora-rvw-314296438-20260820/pandoras-box';
+    process.env.GITHUB_ALLOWED_REPOSITORIES = 'besfeng23/pandoras-box';
     process.env.GITHUB_GRANTED_SCOPES = 'identity:read';
     delete process.env.VERCEL_OIDC_TOKEN;
     const configuration = await buildToolConfiguration('github.get-me', {});
