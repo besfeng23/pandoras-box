@@ -42,7 +42,7 @@ Pandora uses separate backend responsibilities:
 - Pandora Memory database: Tokyo project `xyefkykwuppbweabvvmk`.
 - Pandora Memory health currently reports `ok: true` through the connected Memory service.
 
-The MCP Auth/OAuth project ref and current Auth redirect/issuer allowlists still require an authenticated provider readback. Do not change those settings until the exact project identity and existing allowlist are read and preserved.
+OIDC metadata has been read-only verified: both `/.well-known/openid-configuration` and `/.well-known/oauth-authorization-server` return HTTP 200 with issuer `https://ezevdupejriywcwqaskl.supabase.co/auth/v1`. Existing `auth.oauth_clients` rows include the ChatGPT callback `https://chatgpt.com/connector/oauth/OPSG2VnXEltY` and Vercel callback `https://connect.vercel.com/callback`; no `pandoras-box.sincera.chat` callback is registered. These are client redirect URIs, not the MCP resource origin. Configure the new host as `PANDORA_MCP_RESOURCE_ORIGIN`; add a redirect URI only if a real callback route is identified. Preserve all existing callbacks. After project creation, add its Vercel project identity to `pandora-mcp-legacy-auth` additively, preserving `mcpmaster`.
 
 Keep the Memory runtime on Tokyo. Do not redirect Memory requests to the former Sydney project or change schemas, RLS policies, grants, Edge Functions, or ledger data during this parallel deployment.
 
@@ -50,7 +50,8 @@ Keep the Memory runtime on Tokyo. Do not redirect Memory requests to the former 
 
 - Canonical GitHub login: `besfeng23`.
 - Canonical source repository: `besfeng23/pandoras-box`.
-- The parallel project must use a fresh PAT belonging to `besfeng23`, with GitHub mutations disabled for initial verification.
+- GitHub MCP authenticated login verified as `besfeng23` (numeric ID `136943241`); read-only GET access to `besfeng23/Nomothea` and `besfeng23/rullan-borromeo` succeeded.
+- The parallel project must use a fresh PAT belonging to `besfeng23`, with GitHub mutations disabled for initial verification. The inspected Vault entries yielded a Supabase PAT, not a fresh GitHub PAT or Vercel token; do not reuse the existing `mcpmaster` `GITHUB_TOKEN`.
 - Never copy `PANDORA_TRUSTED_EXTERNAL_REVIEW_APP_ID` into the new project.
 - Never commit PATs, Vercel tokens, Supabase service-role keys, OIDC tokens, or protection-bypass values.
 
