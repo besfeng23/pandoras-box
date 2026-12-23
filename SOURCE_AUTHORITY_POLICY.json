@@ -26,8 +26,8 @@
     },
     {
       "type": "github_owner",
-      "value": "pandora-rvw-314296438-20260820",
-      "wildcard": "pandora-rvw-314296438-20260820/*",
+      "value": "besfeng23",
+      "wildcard": "besfeng23/*",
       "match": "case_insensitive_owner",
       "status": "historical_only"
     }
