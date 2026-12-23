@@ -16,8 +16,9 @@ Updated: 2026-12-23 (Asia/Manila)
 
 - Project: `mcpmaster`
 - Project ID: `prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk`
-- Team: `mbanatao` (`team_3yw1CN59ce4pj5SwyQGCAqN3`)
-- Existing origin: `https://mcpmaster.vercel.app`
+- Team slug: `mbanatao`
+- Team ID: `team_3yw1CN59ce4pj5SwyQGCAqN3`
+- Production origin: `https://mcpmaster.vercel.app`
 - State: keep live and unchanged while the parallel migration is verified.
 - Its historical Git binding is not the canonical source authority. Do not repoint, rename, pause, delete, or overwrite this service as part of the parallel deployment.
 
