@@ -193,11 +193,10 @@ function portableSql(filename, source) {
   if (filename !== '20260901035000_align_recovery_authority_and_vercel_scope.sql') {
     transformed = transformed
       .replaceAll('banataosystems/Pandoras-box', 'besfeng23/pandoras-box')
-      .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory');
+      .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory')
+      .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3')
+      .replaceAll('mbanatao-dc676069', 'mbanatao');
   }
-  transformed = transformed
-    .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3')
-    .replaceAll('mbanatao-dc676069', 'mbanatao');
   return transformed;
 }
 
