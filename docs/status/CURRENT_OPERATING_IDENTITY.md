@@ -37,12 +37,19 @@ The existing project's provider metadata may still contain legacy Git binding. T
 | Team | `mbanatao` |
 | Hostname | `pandoras-box.sincera.chat` |
 | Source | `besfeng23/pandoras-box` `main`, delivered by CLI/tarball |
-| Status | Project creation blocked by Vercel team permission; no deployment or domain alias yet |
+| Status | Blocked: mbanatao membership is OWNER, but connected Vercel API project creation returns 403; no deployment or domain alias yet |
+
+## Current access and credential blockers
+
+- The only Vercel credential found in accessible Supabase Vault inventories is scoped to `jovenong23-5675` / `barangayoss-projects`; it cannot create resources under `mbanatao`.
+- No fresh GitHub PAT for `besfeng23` was found in the accessible Vault inventories.
+- Supabase inventory returns the MCP Auth/OAuth project ref as `ezevdupejriywcqaskl` (19 characters); Supabase management tools require a 20-character ref and the corresponding hostname did not resolve. The OAuth allowlist was not read or changed.
 
 ## Shared backend identities
 
 - MCP Auth/OAuth and ledger: Supabase project `ezevdupejriywcqaskl`.
 - Pandora Memory database: Tokyo Supabase project `xyefkykwuppbweabvvmk`.
+- Tokyo Memory project `xyefkykwuppbweabvvmk` is `ACTIVE_HEALTHY`; its Memory Edge Functions are present and Pandora Memory health reports `ok: true`.
 - Preserve all existing Edge Functions, schemas, RLS policies, grants, and ledger data.
 - Do not redirect the separate provider-management catalog until its replacement is independently verified.
 
