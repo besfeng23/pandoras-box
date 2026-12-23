@@ -20,7 +20,7 @@ function context(overrides = {}) {
     projectVersionId: VERSION,
     buildJobId: JOB,
     executionId: EXECUTION,
-    source: { kind: 'git_commit', repository: 'pandora-rvw-314296438-20260820/pandoras-box', commitSha: SOURCE },
+    source: { kind: 'git_commit', repository: 'besfeng23/pandoras-box', commitSha: SOURCE },
     attempt: 1,
     networkPolicy: { mode: 'deny' },
     credentialLeaseRefs: [],
