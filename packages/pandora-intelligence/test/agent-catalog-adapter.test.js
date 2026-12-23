@@ -10,7 +10,7 @@ const intelligence = require(path.join(ROOT, 'dist', 'index.js'));
 const catalog = Object.freeze({
   schema_version: '1.0.0',
   catalog_version: '1.0.0',
-  source_repository: 'pandora-rvw-314296438-20260820/pandoras-box',
+  source_repository: 'besfeng23/pandoras-box',
   source_base_sha: '932c2b672787554f3f97d35035907760d34f556b',
 });
 

@@ -175,7 +175,7 @@ test("Node and database share one fixed execution payload hash vector", async ()
   });
   assert.equal(
     hash,
-    "c54926de0d4796cd926ceb82cf8fba69d19698695fc9f128b47a61953605f130",
+    "3c5a42324dc7bcbcc44e55edc27c103dd3007603f49a193abaa81348ebd6c468",
   );
   assert.match(
     migration,

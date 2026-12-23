@@ -123,7 +123,7 @@ test("mobile CI publishes an exact-source GitHub artifact locator", () => {
 
 test("OIDC control route accepts only the canonical repository and exact source SHA", () => {
   assert.match(control, /input\.action === "canonical_release_status"/);
-  assert.match(control, /repository !== "pandora-rvw-314296438-20260820\/pandoras-box"/);
+  assert.match(control, /repository !== "besfeng23\/pandoras-box"/);
   assert.match(control, /\^\[0-9a-f\]\{40\}\$/);
   assert.match(control, /rpc: "get_canonical_release_status"/);
   assert.match(control, /responseKey: "releaseEvidence"/);
@@ -135,7 +135,7 @@ test("authenticated control exposes closed-schema immutable receipt capture acti
   assert.match(captureRoutes, /rpc: "capture_canonical_supabase_release_receipt"/);
   assert.match(captureRoutes, /responseKey: "supabaseReceipt"/);
   assert.match(captureRoutes, /\^\[1-9\]\[0-9\]\{0,19\}\$/);
-  assert.match(captureRoutes, /https:\/\/api\.github\.com\/repos\/pandora-rvw-314296438-20260820\/pandoras-box\/actions\/artifacts\//);
+  assert.match(captureRoutes, /https:\/\/api\.github\.com\/repos\/besfeng23\/pandoras-box\/actions\/artifacts\//);
 
   assert.match(captureRoutes, /input\.action === "canonical_vercel_rehearsal_capture"/);
   assert.match(captureRoutes, /exactKeys\(input,[\s\S]*"candidateDeploymentId"[\s\S]*"rollbackSourceSha"/s);
@@ -159,13 +159,13 @@ test("capture router rejects extra keys and mismatched canonical identities", as
   const artifactId = "123456";
   const supabaseInput = {
     action: "canonical_supabase_receipt_capture",
-    repository: "pandora-rvw-314296438-20260820/pandoras-box",
+    repository: "besfeng23/pandoras-box",
     sourceSha,
     sourceTreeSha: "c".repeat(40),
     sourceChainSha256: "d".repeat(64),
     sourceArtifactSha256: "e".repeat(64),
     sourceArtifactExternalId: artifactId,
-    sourceArtifactUrl: `https://api.github.com/repos/pandora-rvw-314296438-20260820/pandoras-box/actions/artifacts/${artifactId}`,
+    sourceArtifactUrl: `https://api.github.com/repos/besfeng23/pandoras-box/actions/artifacts/${artifactId}`,
     expectedVersionChainSha256: "f".repeat(64),
   };
   assert.equal(routeForCanonicalReleaseCapture(supabaseInput)?.responseKey, "supabaseReceipt");
@@ -178,7 +178,7 @@ test("capture router rejects extra keys and mismatched canonical identities", as
 
   const vercelInput = {
     action: "canonical_vercel_rehearsal_capture",
-    repository: "pandora-rvw-314296438-20260820/pandoras-box",
+    repository: "besfeng23/pandoras-box",
     candidateSourceSha: sourceSha,
     phase: "rollback_transition",
     candidateDeploymentId: "dpl_candidate",

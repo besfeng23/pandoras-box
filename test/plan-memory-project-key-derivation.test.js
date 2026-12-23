@@ -13,7 +13,7 @@ const {
 test("memoryProjectKeyForPlanArgs derives canonical or explicit project keys and fails closed otherwise", () => {
   assert.equal(
     memoryProjectKeyForPlanArgs({
-      owner: "pandora-rvw-314296438-20260820",
+      owner: "besfeng23",
       repo: "pandoras-box",
     }),
     "mcpmaster-pandoras-box",
@@ -21,7 +21,7 @@ test("memoryProjectKeyForPlanArgs derives canonical or explicit project keys and
 
   assert.equal(
     memoryProjectKeyForPlanArgs({
-      repository: "pandora-rvw-314296438-20260820/pandoras-box-memory",
+      repository: "besfeng23/pandoras-box-memory",
     }),
     "mcpmaster-pandoras-box",
   );
@@ -59,7 +59,7 @@ test("ExecutionLedgerClient.createPlan injects derived projectKey into contextAr
   const planId = "11111111-2222-4333-8444-555555555555";
   const requestId = "66666666-7777-4888-9999-aaaaaaaaaaaa";
   const providerArgs = {
-    owner: "pandora-rvw-314296438-20260820",
+    owner: "besfeng23",
     repo: "pandoras-box",
     method: "POST",
     pathSegments: ["git", "refs"],
@@ -110,7 +110,7 @@ test("ExecutionLedgerClient.createPlan injects derived projectKey into contextAr
   assert.ok(hydratedInput);
   assert.equal(hydratedInput.tool, "github.write-repository-api");
   assert.equal(hydratedInput.args.projectKey, "mcpmaster-pandoras-box");
-  assert.equal(hydratedInput.args.owner, "pandora-rvw-314296438-20260820");
+  assert.equal(hydratedInput.args.owner, "besfeng23");
   assert.equal(hydratedInput.args.repo, "pandoras-box");
 
   assert.ok(capturedRequestBody);

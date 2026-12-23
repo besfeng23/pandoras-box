@@ -1,5 +1,5 @@
 /** Immutable identity of the merged #728 foundation. This is not release authority. */
-export const REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+export const REPOSITORY = "besfeng23/pandoras-box";
 export const PROJECT_REF = "jcyqixttuebxqqfkjonq";
 export const SOURCE_SHA = "23441474c590d35902a1790b3c2cfa9130dc9109";
 export const MIGRATION_VERSION = "20260925101319";
@@ -59,7 +59,7 @@ export const FUNCTION_BODY_SHA256 = Object.freeze({
     "public.pandora_ops_initialize_v1": "f84efffc9f3ba3a806acaf8aeb27257545095a5b8e8e72287c84907646c8bbd6",
     "public.pandora_ops_owner_request_v1": "14bdc203728e768dfc3fbc172142571fd6cf6a1046db80b016c593931a97f596",
     "public.pandora_ops_project_scope_v1": "3b3e0011c4bd3b5dbc14cc39ada77dd88fc0f85f7989dd4cb02fdbac9cb0931d",
-    "private.pandora_ops_validate_spec_v1": "deca2d27b92f94adf0eea3765b4b9ef7cbeb82128b976203a8d43d46878cc395",
+    "private.pandora_ops_validate_spec_v1": "37a549862deb12f7cfa578a73c83176d06251d84c034dd2ecc2021279f9ce632",
     "public.pandora_ops_project_binding_v1": "4f6b77b6d02ae2a00d8e476d6b8fb45de075777f0dba074b9b21d5f5ba01d32d",
     "public.pandora_ops_register_worker_v1": "fcfde28aebff96e653fcb6a18f96c2b07272e42a2952d26ea8eb20bc1e593f95",
     "private.pandora_ops_immutable_event_v1": "b09580a458cd9faac158e027c32b6ccadbfc606fccdc02c9dae2187e099a9cb6",

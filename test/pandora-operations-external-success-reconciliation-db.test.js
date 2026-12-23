@@ -11,6 +11,10 @@ const runtimeMigration = fs.readFileSync(
 	path.join(__dirname, "../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"),
 	"utf8",
 );
+const canonicalOwnerMigration = fs.readFileSync(
+	path.join(__dirname, "../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"),
+	"utf8",
+);
 const reconciliationMigration = fs.readFileSync(
 	path.join(__dirname, "../supabase/migrations/20260928031824_operations_external_success_reconciliation_v1.sql"),
 	"utf8",
@@ -275,6 +279,7 @@ test.before(async () => {
 	`);
 	await db.exec(reconciliationMigration);
 	await db.exec(staleBaseMigration);
+	await db.exec(canonicalOwnerMigration);
 });
 
 test.after(async () => {

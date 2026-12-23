@@ -90,7 +90,7 @@ function eligible(task: any) {
     && task?.spec?.risk === "read"
     && ["reliability", "mobile", "backend", "web"].includes(String(task?.spec?.lane || ""))
     && /^[a-f0-9]{40}$/.test(String(task?.spec?.source?.baseSha || ""))
-    && task?.spec?.source?.repository === "pandora-rvw-314296438-20260820/pandoras-box"
+    && task?.spec?.source?.repository === "besfeng23/pandoras-box"
     && capabilities.includes("rdp.execute");
 }
 

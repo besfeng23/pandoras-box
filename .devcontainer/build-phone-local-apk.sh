@@ -65,10 +65,10 @@ publish_evidence() {
   fi
 
   if [[ -s "$apk" ]] && command -v gh >/dev/null 2>&1; then
-    gh release delete "$release_tag" --repo pandora-rvw-314296438-20260820/pandoras-box --yes >/dev/null 2>&1 || true
+    gh release delete "$release_tag" --repo besfeng23/pandoras-box --yes >/dev/null 2>&1 || true
     git -C "$ROOT" tag -d "$release_tag" >/dev/null 2>&1 || true
     git -C "$ROOT" push origin ":refs/tags/$release_tag" >/dev/null 2>&1 || true
-    gh release create "$release_tag" "$apk"       --repo pandora-rvw-314296438-20260820/pandoras-box       --target "$SOURCE_SHA"       --title "$release_title"       --notes-file "$ARTIFACT_DIR/manifest.txt"       --draft
+    gh release create "$release_tag" "$apk"       --repo besfeng23/pandoras-box       --target "$SOURCE_SHA"       --title "$release_title"       --notes-file "$ARTIFACT_DIR/manifest.txt"       --draft
   fi
   set -e
 }

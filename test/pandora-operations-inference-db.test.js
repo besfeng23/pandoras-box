@@ -40,6 +40,7 @@ create table public.organizations(id uuid primary key);create table public.membe
 create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text not null,source_commit text,required_check_profile text,completed_at timestamptz,artifact_digest text,builder_identity text,verifier_identity text,runtime_target_digest text);
 create function extensions.digest(data bytea,algorithm text) returns bytea language plpgsql immutable as $$begin if algorithm<>'sha256' then raise exception 'unsupported digest';end if;return pg_catalog.sha256(data);end$$;`);
 await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql'),'utf8'));
+await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql'),'utf8'));
 await db.exec(fs.readFileSync(path.join(__dirname,'../packages/pandora-operations-inference/schema.sql'),'utf8'));});
 test.after(async()=>db?.close());
 test('native schema seeds no caller, worker or policy',async()=>{for(const t of ['pandora_ops_inference_callers','pandora_ops_inference_policies','pandora_ops_workers'])assert.equal((await db.query('select count(*)::int n from private.'+t)).rows[0].n,0);});

@@ -17,8 +17,8 @@ const RISKS = Object.freeze([
 	"destructive",
 ]);
 const REPOSITORIES = Object.freeze([
-	"pandora-rvw-314296438-20260820/pandoras-box",
-	"pandora-rvw-314296438-20260820/pandoras-box-memory",
+	"besfeng23/pandoras-box",
+	"besfeng23/pandoras-box-memory",
 ]);
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/;
 const SHA = /^[a-f0-9]{40}$/;

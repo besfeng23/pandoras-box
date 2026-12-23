@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 export const AUDIT_VERSION = '1.0.0';
 export const REPOSITORIES = Object.freeze({
-  box: 'pandora-rvw-314296438-20260820/pandoras-box',
-  memory: 'pandora-rvw-314296438-20260820/pandoras-box-memory',
+  box: 'besfeng23/pandoras-box',
+  memory: 'besfeng23/pandoras-box-memory',
 });
 const SHA = /^[0-9a-f]{40}$/;
 const ID = /^[a-z0-9-]{1,64}$/;

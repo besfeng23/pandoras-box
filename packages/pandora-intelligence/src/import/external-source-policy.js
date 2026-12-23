@@ -28,7 +28,7 @@ const SAFE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 const EXTERNAL_SOURCE_CATALOG = Object.freeze({
   awesome_claude_skills: Object.freeze({
     sourceId: 'awesome_claude_skills',
-    repository: 'pandora-rvw-314296438-20260820/awesome-claude-skills',
+    repository: 'ComposioHQ/awesome-claude-skills',
     upstreamRepository: 'ComposioHQ/awesome-claude-skills',
     commit: 'be2a406907dbc61b73e6827ded415c96139d13a2',
     mode: 'SKILL_SEED',
@@ -39,7 +39,7 @@ const EXTERNAL_SOURCE_CATALOG = Object.freeze({
   }),
   router: Object.freeze({
     sourceId: 'router',
-    repository: 'pandora-rvw-314296438-20260820/router',
+    repository: 'workweave/router',
     upstreamRepository: 'workweave/router',
     commit: '16b1480edf5d012f544516df514b1b28ee4ea83e',
     mode: 'BENCHMARK_REFERENCE',
@@ -50,7 +50,7 @@ const EXTERNAL_SOURCE_CATALOG = Object.freeze({
   }),
   secret_knowledge: Object.freeze({
     sourceId: 'secret_knowledge',
-    repository: 'pandora-rvw-314296438-20260820/the-book-of-secret-knowledge',
+    repository: 'trimstray/the-book-of-secret-knowledge',
     upstreamRepository: 'trimstray/the-book-of-secret-knowledge',
     commit: '7d37069a361d3fd9f214480755f7969744e866fa',
     mode: 'KNOWLEDGE_SEED',

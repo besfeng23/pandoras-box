@@ -19,8 +19,8 @@ test('canonical source, Vercel identity, and live status are the recovery operat
   const historical = JSON.parse(read('docs/status/HISTORICAL_STATUS_SURFACES.json'));
 
   assert.equal(policy.mode, 'fail_closed');
-  assert.equal(policy.canonical.source_repository, 'pandora-rvw-314296438-20260820/pandoras-box');
-  assert.equal(policy.canonical.memory_repository, 'pandora-rvw-314296438-20260820/pandoras-box-memory');
+  assert.equal(policy.canonical.source_repository, 'besfeng23/pandoras-box');
+  assert.equal(policy.canonical.memory_repository, 'besfeng23/pandoras-box-memory');
   assert.equal(policy.canonical.vercel_project_id, 'prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk');
   assert.equal(policy.canonical.vercel_project_name, 'mcpmaster');
   assert.equal(policy.canonical.production_origin, 'https://mcpmaster.vercel.app');
@@ -34,15 +34,15 @@ test('canonical source, Vercel identity, and live status are the recovery operat
     source.value === 'banataosystems/Pandoras-box' &&
     source.status === 'recovery_era_name_not_operational_remote'));
   assert.ok(policy.forbidden_uses.includes('cite_integrity_bound_historical_status_surfaces_as_current_state'));
-  assert.ok(policy.forbidden_uses.includes('recreate_canonical_vercel_project_or_production_alias'));
+  assert.ok(policy.forbidden_uses.includes('replace_existing_vercel_project_or_move_existing_production_alias'));
 
-  assert.match(denylist, /Canonical source repository: `pandora-rvw-314296438-20260820\/pandoras-box`/);
+  assert.match(denylist, /Canonical source repository: `besfeng23\/pandoras-box`/);
   assert.match(denylist, /prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk/);
   assert.match(denylist, /https:\/\/mcpmaster\.vercel\.app/);
   assert.match(denylist, /mbanatao\/\*/);
   assert.doesNotMatch(denylist, /Canonical source repository: `banataosystems\/Pandoras-box`/);
 
-  assert.match(identity, /pandora-rvw-314296438-20260820\/pandoras-box/);
+  assert.match(identity, /besfeng23\/pandoras-box/);
   assert.match(identity, /prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk/);
   assert.match(identity, /https:\/\/mcpmaster\.vercel\.app/);
   assert.match(identity, /GET \/api\/operator\/status/);

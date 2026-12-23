@@ -33,6 +33,7 @@ test.before(async () => {
     create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text not null,source_commit text,required_check_profile text,completed_at timestamptz);
     create function extensions.digest(data bytea,algorithm text) returns bytea language plpgsql immutable as $$ begin if algorithm<>'sha256' then raise exception 'unsupported digest'; end if; return pg_catalog.sha256(data); end $$;`);
   await db.exec(fs.readFileSync(path.join(__dirname, "../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"), "utf8"));
+  await db.exec(fs.readFileSync(path.join(__dirname, "../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"), "utf8"));
   await db.exec(fs.readFileSync(path.join(__dirname, "../packages/pandora-operations-connectors/delivery-schema.sql"), "utf8"));
 });
 test.after(async () => { await db?.close(); });
@@ -47,7 +48,7 @@ async function fixture() {
   const spec = normalizeTask({ id: "connector-task", title: "Synthetic connector source task", lane: "backend", priority: 0,
     dependsOn: [], resources: [{ key: "source/fixture", mode: "write" }], requiredCapabilities: ["source.write"],
     maxCostMicros: 0, maxDurationSeconds: 600, maxAttempts: 2, risk: "source", acceptance: ["fixture exact source tests"],
-    source: { repository: "pandora-rvw-314296438-20260820/pandoras-box", baseSha: "a".repeat(40) } });
+    source: { repository: "besfeng23/pandoras-box", baseSha: "a".repeat(40) } });
   await rpc("pandora_ops_ingest_v1", { ...args, p_tasks: JSON.stringify([spec]) });
   await rpc("pandora_ops_control_v1", { ...args, p_expected_revision: 0, p_action: "resume" });
   const claim = await rpc("pandora_ops_claim_v1", { ...args, p_task_key: spec.id, p_worker_key: "fixture-worker", p_task_revision: 0, p_control_revision: 1 });

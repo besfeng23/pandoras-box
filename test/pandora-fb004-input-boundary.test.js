@@ -30,7 +30,7 @@ function refused(result) {
   assert.equal(result.stderr, inputError);
 }
 function consistent() {
-  const repository = "pandora-rvw-314296438-20260820/pandoras-box";
+  const repository = "besfeng23/pandoras-box";
   const expected = {
     organizationId: "synthetic-org", primaryProjectId: "synthetic-primary",
     trackingTenantId: "synthetic-tenant", campaignSlug: "synthetic-campaign",

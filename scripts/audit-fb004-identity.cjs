@@ -3,7 +3,7 @@
 // Offline inventory validation only. Never import this as a runtime authorizer.
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const CANONICAL_REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const CANONICAL_REPOSITORY = "besfeng23/pandoras-box";
 const SENSITIVE_KEYS = /^(access_token|user_token|app_secret|client_secret|secret_value|service_role_key|api_key|authorization|cookie|password|raw_excerpt|content)$/i;
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const text = (v) => typeof v === "string" && v.length > 0 && v.length <= 256 && v.trim() === v;

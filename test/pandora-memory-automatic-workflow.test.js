@@ -127,8 +127,8 @@ test("catalog preserves names and schemas while exposing Memory intent and compl
     const response = await f.rpc("tools/list");
     assert.equal(response.statusCode, 200);
     const tools = response.body.result.tools;
-    assert.equal(tools.length, 65);
-    assert.equal(new Set(tools.map(t => t.name)).size, 65);
+    assert.equal(tools.length, 81);
+    assert.equal(new Set(tools.map(t => t.name)).size, 81);
     const byName = new Map(tools.map(t => [t.name, t]));
     assert.equal(byName.has("memory.reviewCandidate"), false);
     assert.equal(byName.has("memory.submitEvidenceCandidate"), false);

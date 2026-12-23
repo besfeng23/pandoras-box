@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const inventory = fs.readFileSync(path.join(root, "scripts/operations-room-rollout/database-inventory.sql"), "utf8");
 const counts = fs.readFileSync(path.join(root, "scripts/operations-room-rollout/runtime-counts.sql"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"), "utf8");
+const canonicalOwnerMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"), "utf8");
 async function database(installed) {
 	const db = new PGlite();
 	await db.exec(`
@@ -22,6 +23,7 @@ async function database(installed) {
 	`);
 	if (installed) {
 		await db.exec(migration);
+		await db.exec(canonicalOwnerMigration);
 		await db.query("insert into supabase_migrations.schema_migrations(version,name,statements) values($1,$2,$3)",
 			["20260925101319", "pandora_operations_room_runtime_v1", [migration]]);
 	}

@@ -8,7 +8,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const SCRIPT = path.resolve(__dirname, '../scripts/audit-learning-foundation.mjs');
-const REPOSITORY = 'pandora-rvw-314296438-20260820/pandoras-box';
+const REPOSITORY = 'besfeng23/pandoras-box';
 const INDEX = '.agents/skills/registry.json';
 const SHARD = '.agents/skills/registry/skills-01.json';
 const SKILL = '.agents/skills/example-skill/SKILL.md';
@@ -170,7 +170,7 @@ test('Git replacement refs cannot substitute a different tree for the requested 
 });
 test('memory inventory is separately repository-bound and does not invent a skill catalog', () => {
   const f = fixture();
-  git(f.dir, 'remote', 'set-url', 'origin', 'https://github.com/pandora-rvw-314296438-20260820/pandoras-box-memory.git');
+  git(f.dir, 'remote', 'set-url', 'origin', 'https://github.com/besfeng23/pandoras-box-memory.git');
   const result = inspect(f, { kind: 'memory' });
   assert.equal(result.catalog, null);
   assert.ok(result.groups.task_aware_retrieval);

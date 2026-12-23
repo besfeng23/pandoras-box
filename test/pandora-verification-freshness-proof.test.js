@@ -58,7 +58,7 @@ test("freshness is a publish fact and does not rewrite historical PASS", () => {
 });
 
 test("Worker D verification requests carry exact source and no credentials", () => {
-  const adapted = verification.buildWorkerDVerificationRequest({ verificationRequest: request(), checkId: "unit_tests", executionId: U(10), buildJobId: U(11), idempotencyKey: "verify-unit-v1", repository: "pandora-rvw-314296438-20260820/pandoras-box" });
+  const adapted = verification.buildWorkerDVerificationRequest({ verificationRequest: request(), checkId: "unit_tests", executionId: U(10), buildJobId: U(11), idempotencyKey: "verify-unit-v1", repository: "besfeng23/pandoras-box" });
   assert.equal(adapted.operation, "run_unit_tests");
   assert.equal(adapted.source.commitSha, C("a"));
   assert.deepEqual(adapted.credentialLeaseRefs, []);

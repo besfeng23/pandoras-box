@@ -207,7 +207,7 @@ function sheetFixture(options = {}) {
   const b = { spreadsheetId: "fixture_workbook_123", sheetId: 108, headerRow: 5, maxRows: 20, maxColumns: headers.length };
   const values = { TASK_ID: "T1", TITLE: "Fixture source task", LANE: "backend", PRIORITY: "0", DEPENDS_ON: "", RESOURCES: "source/fixture|write",
     CAPABILITIES: "source.write", MAX_COST_MICROS: "0", MAX_DURATION_SECONDS: "60", MAX_ATTEMPTS: "2", RISK: "source", ACCEPTANCE: "exact source tests",
-    REPOSITORY: "pandora-rvw-314296438-20260820/pandoras-box", BASE_SHA: "a".repeat(40), STATUS: "QUEUED" };
+    REPOSITORY: "besfeng23/pandoras-box", BASE_SHA: "a".repeat(40), STATUS: "QUEUED" };
   const cell = (v) => ({ userEnteredValue: { stringValue: v ?? "" } });
   const rows = [headers.map(cell), headers.map((h) => cell(values[h]))];
   let reads = 0; let writes = 0; const requests = [];

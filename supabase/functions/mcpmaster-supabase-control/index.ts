@@ -850,8 +850,8 @@ function routeForInput(input: Record<string, unknown>): ControlRoute | undefined
       || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(taskId)
       || !taskSpecDigest || !/^[a-f0-9]{64}$/.test(taskSpecDigest)
       || !repository || ![
-        "pandora-rvw-314296438-20260820/pandoras-box",
-        "pandora-rvw-314296438-20260820/pandoras-box-memory",
+        "besfeng23/pandoras-box",
+        "besfeng23/pandoras-box-memory",
       ].includes(repository)
       || pullRequest === undefined || !branch || branch.length > 240
       || !observedHeadSha || !/^[a-f0-9]{40}$/.test(observedHeadSha)
@@ -977,7 +977,7 @@ function routeForInput(input: Record<string, unknown>): ControlRoute | undefined
     const repository = requiredString(input, "repository");
     const sourceSha = requiredString(input, "sourceSha");
     if (
-      repository !== "pandora-rvw-314296438-20260820/pandoras-box"
+      repository !== "besfeng23/pandoras-box"
       || !sourceSha
       || !/^[0-9a-f]{40}$/.test(sourceSha)
     ) return undefined;

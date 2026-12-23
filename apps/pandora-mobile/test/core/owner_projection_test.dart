@@ -166,7 +166,7 @@ void main() {
         final connection = _connection(
           state: 'connected',
           status: 'Connected',
-          name: 'GitHub Account — pandora-rvw-314296438-20260820',
+          name: 'GitHub Account — besfeng23',
           purpose: 'Code, issues, and proposed changes',
         );
         expect(isLegacyConnection(connection), isFalse);

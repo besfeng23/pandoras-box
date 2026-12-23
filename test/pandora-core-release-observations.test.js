@@ -12,6 +12,7 @@ const composer=read("fixtures/pandora-core-composer-provider-schema.sql");
 const audit=read("fixtures/pandora-core-release-audit-schema.sql");
 const core=read("../supabase/migrations/20261003065936_pandora_core_owner_system_v1.sql");
 const release=read("../supabase/migrations/20261003074407_pandora_core_release_observations_v1.sql");
+const canonicalOwner=read("../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql");
 const platform="2270b266-59da-4c39-bfd9-9f8d08352af0";
 const client="076a9306-5c4e-4d9d-98d3-e3a6fea968fb";
 const owner="a0d6f184-3039-4735-8d11-63ce403636e2";
@@ -23,7 +24,7 @@ const copy=(value)=>JSON.parse(JSON.stringify(value));
 function payload(kind="candidate",overrides={}) {
  const sha=kind==="candidate"?"a".repeat(40):"b".repeat(40);
  return {schema_version:1,observation_kind:kind,
-  repository:"pandora-rvw-314296438-20260820/pandoras-box",
+  repository:"besfeng23/pandoras-box",
   observed_at:new Date(now-60000).toISOString(),
   source:{sha,tree_sha:"c".repeat(40)},
   vercel:{team_id:"team_3yw1CN59ce4pj5SwyQGCAqN3",project_id:"prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk",
@@ -68,7 +69,7 @@ test.before(async()=>{
  await db.query("insert into public.organizations(id,name,slug,created_by) values($1,'Pandora platform fixture','mcpmaster-staging',$3),($2,'PLP Boracay','plp-boracay',$4)",[platform,client,owner,customer]);
  await db.query("insert into public.memberships(organization_id,user_id,role,status,joined_at) values($1,$3,'owner','active',now()),($2,$4,'owner','active',now())",[platform,client,owner,customer]);
  await db.query("insert into public.enterprise_properties(id,organization_id,slug,display_name,source_status,source_observed_at) values('ada9befb-b821-4ae6-86bf-a6d93376815b',$1,'plp-boracay','PLP Boracay','healthy',now())",[client]);
- for(const [name,sql] of [["Core",core],["audit fixture",audit],["release",release]]) {
+ for(const [name,sql] of [["Core",core],["audit fixture",audit],["release",release],["canonical owner",canonicalOwner]]) {
   try{await db.exec(sql);}catch(error){throw new Error(name+" SQL failed: "+error.message);}
  }
 });

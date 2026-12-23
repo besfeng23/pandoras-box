@@ -9,7 +9,7 @@
   "properties": {
     "schema_version": { "const": "1.0.0" },
     "catalog_version": { "type": "string", "minLength": 1 },
-    "source_repository": { "const": "pandora-rvw-314296438-20260820/pandoras-box" },
+    "source_repository": { "const": "besfeng23/pandoras-box" },
     "source_base_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "generated_at": { "type": "string", "format": "date-time" },
     "purpose": { "type": "string", "minLength": 1 },

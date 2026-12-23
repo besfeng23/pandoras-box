@@ -212,7 +212,17 @@ function childDeletionConfigurationFingerprint(keyring) {
     });
     return (0, crypto_1.createHash)('sha256').update(canonical, 'utf8').digest('hex');
 }
-function buildGitHubEnvironmentConfiguration() {
+function buildGitHubEnvironmentConfiguration(options = {}) {
+    const login = process.env.GITHUB_LOGIN?.trim() || undefined;
+    const allowedRepositories = commaSeparatedEnvironment('GITHUB_ALLOWED_REPOSITORIES');
+    if (options.requireCanonicalOwner === true) {
+        if (login?.toLowerCase() !== 'besfeng23') {
+            throw new MissingConfigurationError('github', ['GITHUB_LOGIN=besfeng23']);
+        }
+        if (!allowedRepositories.some((repository) => repository.toLowerCase() === 'besfeng23/pandoras-box')) {
+            throw new MissingConfigurationError('github', ['GITHUB_ALLOWED_REPOSITORIES containing besfeng23/pandoras-box']);
+        }
+    }
     return {
         id: process.env.MCPMASTER_GITHUB_ACCOUNT_ID?.trim() || 'environment',
         label: process.env.GITHUB_ACCOUNT_LABEL?.trim() || 'Environment GitHub account',
@@ -220,16 +230,21 @@ function buildGitHubEnvironmentConfiguration() {
         token: requiredEnvironmentValue('github', 'GITHUB_TOKEN'),
         allowMutations: process.env.GITHUB_ALLOW_MUTATIONS === 'true',
         baseUrl: 'https://api.github.com',
-        login: process.env.GITHUB_LOGIN?.trim() || undefined,
-        allowedRepositories: commaSeparatedEnvironment('GITHUB_ALLOWED_REPOSITORIES'),
+        login,
+        allowedRepositories,
         grantedScopes: commaSeparatedEnvironment('GITHUB_GRANTED_SCOPES'),
     };
 }
 async function buildGitHubConfiguration(context) {
-    // Production Vercel/OIDC is the governed primary path. A legacy GITHUB_TOKEN
-    // must never shadow the Supabase/Vault control catalog in production; keep
-    // the environment token only as the explicit non-OIDC fallback for local or
-    // recovery runtimes.
+    // The parallel besfeng23 migration project can explicitly require its fresh
+    // owner PAT. The default production path remains the governed OIDC/Vault
+    // catalog unless this project-scoped switch is enabled.
+    if (process.env.PANDORA_GITHUB_FORCE_PAT === 'true') {
+        if (!process.env.GITHUB_TOKEN?.trim()) {
+            throw new MissingConfigurationError('github', ['GITHUB_TOKEN (fresh besfeng23 PAT)']);
+        }
+        return buildGitHubEnvironmentConfiguration({ requireCanonicalOwner: true });
+    }
     const oidcToken = context.vercelOidcToken || process.env.VERCEL_OIDC_TOKEN;
     if (oidcToken) {
         return new github_control_resolver_js_1.GitHubControlResolver().resolve(oidcToken, process.env.MCPMASTER_GITHUB_ACCOUNT_ID);

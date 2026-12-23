@@ -5,7 +5,7 @@ const { normalizeTask, digest } = require("../packages/pandora-operations-room/c
 const scope = { organizationId: "00000000-0000-4000-8000-000000000001", projectId: "00000000-0000-4000-8000-000000000002" };
 const spec = normalizeTask({ id: "real-shape-fixture", title: "Synthetic source integration case", lane: "backend", priority: 0,
   dependsOn: [], resources: [{ key: "source/fixture", mode: "write" }], requiredCapabilities: ["source.write"], maxCostMicros: 0,
-  maxDurationSeconds: 60, maxAttempts: 2, risk: "source", acceptance: ["fixture tests"], source: { repository: "pandora-rvw-314296438-20260820/pandoras-box", baseSha: "a".repeat(40) } });
+  maxDurationSeconds: 60, maxAttempts: 2, risk: "source", acceptance: ["fixture tests"], source: { repository: "besfeng23/pandoras-box", baseSha: "a".repeat(40) } });
 function fixture({ lostIntake = false, changedSpec = false } = {}) {
   const state = { controls: { paused: true, noProduction: true, revision: 0, maxConcurrency: 1 }, budget: { availableMicros: 0 },
     workers: [], tasks: [], leases: [], foreignLeases: [] };

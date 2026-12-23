@@ -1,75 +1,46 @@
 # Deprecated Source Denylist
 
-**Effective:** 2026-09-01  
+**Effective:** 2026-12-23  
 **Project:** `mcpmaster-pandoras-box`  
 **Mode:** fail closed
 
-This file is the current denylist. It is not a historical status surface. `RECOVERY_STATUS.md` remains an integrity-bound snapshot and must not be rewritten to look current.
+This is the current operational denylist. Integrity-bound historical status snapshots and audit logs are preserved unchanged.
 
 ## Canonical authority
 
 - Operating source of truth: Pandora Memory hard-canon state.
-- Canonical source repository: `pandora-rvw-314296438-20260820/pandoras-box`.
-- Canonical Memory source repository: `pandora-rvw-314296438-20260820/pandoras-box-memory`.
-- Canonical Vercel project: `mcpmaster` / `prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk`.
-- Canonical production origin: `https://mcpmaster.vercel.app`.
-- Live status: authenticated `GET /api/operator/status`.
-
-`banataosystems/Pandoras-box` is a recovery-era sibling name. Keep it as evidence. Do not select it as the operational Git remote.
-
-Current identity and recovery posture live in:
-
-- `docs/status/CURRENT_OPERATING_IDENTITY.md`
-- `docs/status/CURRENT_RECOVERY_POSTURE.md`
+- Canonical source repository: `besfeng23/pandoras-box`.
+- Canonical Memory source repository: `besfeng23/pandoras-box-memory`.
+- Canonical source branch: `main`.
+- Verified main baseline for this migration: `a310c5c1508c6c231d06a935e22e2833e3d16ecf`.
+- Existing Vercel service remains `mcpmaster` / `prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk` at `https://mcpmaster.vercel.app` while parallel migration proceeds.
 
 ## Operationally blacklisted legacy sources
 
-The following owner namespace is **historical evidence only** and must never be automatically selected as the current source, default remote, build source, release source, or project-status authority:
+The following identities are historical evidence only and must never be selected as a current source, default remote, build source, release source, or project-status authority:
 
 - every repository matching `mbanatao/*`, case-insensitively;
-- all Vercel Git metadata identifying `githubOrg=mbanatao`, regardless of repository name.
+- every repository matching `pandora-rvw-314296438-20260820/*`;
+- all Vercel Git metadata identifying either legacy GitHub owner.
 
-This owner-wide rule supersedes the earlier named-repository denylist for `mbanatao/mcpmaster` and `mbanatao/Memory`.
+The former owner identity may remain in immutable audit records, old issue references, deployment metadata, and forensic evidence. Those records do not grant operational authority.
 
-Legacy hostnames containing `mbanatao` may remain reachable during migration or for OAuth/rollback continuity. A hostname is **not** proof that the legacy Git repository is canonical. Stale Vercel Git metadata is evidence of incomplete Git relink, not source authority.
+## Vercel migration boundary
 
-Do not recreate the canonical Vercel project or production alias. Relink Git on the existing project.
+- Keep the existing `mcpmaster` project and `mcpmaster.vercel.app` service intact during migration.
+- An additive parallel project named `pandoras-box-sincera` with hostname `pandoras-box.sincera.chat` is permitted.
+- Do not rename, delete, pause, overwrite, or redirect the existing production service as part of the parallel deployment.
+- Do not move MCP clients until the new endpoint passes the full health, OAuth, Memory, and GitHub identity/read-access verification.
+- Root, `www`, and existing TXT records for `sincera.chat` are outside the subdomain change.
 
 ## Forbidden uses
 
-Legacy sources must not:
-
-1. determine current project state;
-2. become the canonical/default Git source;
-3. receive new normal development work;
-4. trigger or authorize a new production release;
-5. be treated as proof of current source parity;
-6. overwrite newer `banataosystems` or Pandora evidence;
-7. be cited from integrity-bound historical status surfaces as if they were current.
+Legacy sources must not determine current project state, become the canonical/default Git source, receive new normal development work, trigger or authorize a new normal production release, be treated as proof of current source parity, overwrite newer Pandora evidence, or be cited from integrity-bound historical status surfaces as if current.
 
 ## Permitted uses
 
-Legacy sources and their preserved snapshots may be read only for:
-
-- forensic comparison;
-- content-hash verification;
-- source recovery;
-- parent-lineage preservation;
-- rollback evidence;
-- deployment provenance.
-
-## Conflict rule
-
-When evidence conflicts, resolve in this order:
-
-1. newer verified evidence, after correcting Pandora;
-2. Pandora hard-canon current state;
-3. exact committed source/manifests in `pandora-rvw-314296438-20260820/pandoras-box`;
-4. exact verified provider runtime evidence;
-5. deprecated `mbanatao` sources as historical evidence only.
+Legacy sources and preserved snapshots may be read only for forensic comparison, content-hash verification, source recovery, parent-lineage preservation, rollback evidence, and deployment provenance.
 
 ## Preservation rule
 
-Do **not** delete old commits, deployment records, hashes, or recovery snapshots merely to remove confusion. They are quarantined from operational authority, not erased.
-
-Any tool, agent, or human process that attempts to use a deprecated source operationally must fail closed and require an explicit, separately recorded owner decision to reverse this policy. Direct reads may remain available only when the caller deliberately names a repository for one of the permitted historical purposes above; discovery, routing, and every mutation exclude the owner namespace.
+Do not delete or rewrite historical evidence. Quarantine it from operational authority. Any process attempting to use a deprecated source operationally must fail closed.

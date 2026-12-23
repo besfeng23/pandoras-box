@@ -96,7 +96,7 @@ function Run-Profile([string]$Profile,[string]$SourceSha,[string]$Repository,[st
     if ($Profile -in @("canary_v1","github_runner_verify")) {
       $task = Get-ScheduledTask -TaskName "Pandora GitHub Runner" -ErrorAction Stop
       $runner = Get-Content "C:\Pandora\actions-runner\.runner" -Raw | ConvertFrom-Json
-      if ($runner.gitHubUrl -ne "https://github.com/pandora-rvw-314296438-20260820/pandoras-box") {
+      if ($runner.gitHubUrl -ne "https://github.com/besfeng23/pandoras-box") {
         throw "GitHub runner repository mismatch"
       }
       $parts.Add("RunnerState=$($task.State);RunnerName=$($runner.agentName)")
@@ -118,7 +118,7 @@ function Run-Profile([string]$Profile,[string]$SourceSha,[string]$Repository,[st
     }
 
     if ($Profile -in @("repo_test","repo_build")) {
-      if ($Repository -ne "pandora-rvw-314296438-20260820/pandoras-box") { throw "Repository authority mismatch" }
+      if ($Repository -ne "besfeng23/pandoras-box") { throw "Repository authority mismatch" }
       if ($SourceSha -notmatch '^[a-f0-9]{40}$') { throw "Source SHA invalid" }
       if ([string]::IsNullOrWhiteSpace($TaskId)) { throw "Task identity missing" }
       $jobKey = (Get-Sha256Hex $TaskId).Substring(0,24)
@@ -127,7 +127,7 @@ function Run-Profile([string]$Profile,[string]$SourceSha,[string]$Repository,[st
       New-Item -ItemType Directory -Path $jobRoot -Force | Out-Null
 
       Command-Text { git -C $jobRoot init }
-      Command-Text { git -C $jobRoot remote add origin "https://github.com/pandora-rvw-314296438-20260820/pandoras-box.git" }
+      Command-Text { git -C $jobRoot remote add origin "https://github.com/besfeng23/pandoras-box.git" }
       $fetchLog = Join-Path $jobRoot "fetch.log"
       $fetchHash = Invoke-LoggedNative "git fetch" { git -C $jobRoot fetch --no-tags origin main } $fetchLog
       Command-Text { git -C $jobRoot cat-file -e ($SourceSha + "^{commit}") }

@@ -19,7 +19,7 @@ before(async () => {
 function envelope(overrides = {}) {
   return {
     schemaVersion: 1, repositoryId: 1345495177,
-    repository: "pandora-rvw-314296438-20260820/pandoras-box",
+    repository: "besfeng23/pandoras-box",
     pullRequestNumber: 588, headSha: HEAD, baseRef: "main", baseSha: BASE,
     rulesetId: 21532267, ruleContext: "Pandora coordinator / integration",
     integrationAppId: 4785021,

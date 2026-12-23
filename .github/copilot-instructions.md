@@ -4,7 +4,7 @@ These instructions apply to GitHub Copilot coding-agent and code-review work in 
 
 ## Repository and authority
 
-- Canonical repository: `pandora-rvw-314296438-20260820/pandoras-box`.
+- Canonical repository: `besfeng23/pandoras-box`.
 - Never mutate `main` directly. Work on a bounded task branch and pull request.
 - Do not use, revive, or integrate retired ProjectOS paths or `banataosystems/Pandoras-box`.
 - Before editing any file, inspect current `main`, open pull requests, and changed-file sets. Do not create overlapping implementation against an active owner of the same coupled files or subsystem.

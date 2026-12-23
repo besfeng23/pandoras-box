@@ -1,4 +1,4 @@
-const CANONICAL_REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const CANONICAL_REPOSITORY = "besfeng23/pandoras-box";
 const WORKER_TOOL = "projectos.worker.verify";
 const WORKER_RISK = "write";
 const ALLOWED_JOB_CLASSES = new Set([

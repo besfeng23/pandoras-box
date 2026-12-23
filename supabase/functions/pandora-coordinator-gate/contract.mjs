@@ -1,4 +1,4 @@
-const CANONICAL_REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const CANONICAL_REPOSITORY = "besfeng23/pandoras-box";
 const REPOSITORY_ID = 1345495177;
 const RULESET_ID = 21532267;
 const RULE_CONTEXT = "Pandora coordinator / integration";
