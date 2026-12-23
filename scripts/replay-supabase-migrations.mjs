@@ -187,7 +187,10 @@ function portableSql(filename, source) {
   // behavior against besfeng23 without rewriting migration history.
   transformed = transformed
     .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23')
-    .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3');
+    .replaceAll('banataosystems/Pandoras-box', 'besfeng23/pandoras-box')
+    .replaceAll('banataosystems/pandoras-box-memory', 'besfeng23/pandoras-box-memory')
+    .replaceAll('team_IcdJUnzLi5wUN1GD8ALHyjF7', 'team_3yw1CN59ce4pj5SwyQGCAqN3')
+    .replaceAll('mbanatao-dc676069', 'mbanatao');
   return transformed;
 }
 
