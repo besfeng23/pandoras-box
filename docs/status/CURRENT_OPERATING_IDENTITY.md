@@ -1,23 +1,23 @@
 # Current operating identity
 
-Observed: 2026-09-01  
+Observed: 2026-12-23  
 Classification: **current operational identity** (not a historical status surface)
 
-`RECOVERY_STATUS.md` and `DEPLOYMENT_TARGET.md` remain integrity-bound historical snapshots. They must not be cited as current project state. Live status is authenticated `GET /api/operator/status`.
+Integrity-bound historical status snapshots and audit records remain unchanged. Live service state must be established through authenticated provider readbacks.
 
 ## Canonical source
 
 | Field | Value |
 | --- | --- |
-| GitHub repository | `pandora-rvw-314296438-20260820/pandoras-box` |
+| GitHub repository | `besfeng23/pandoras-box` |
 | Branch | `main` |
-| Proven green SHA at capture | `cc0421f4461219bd6a9e864295d70743e8cd32dc` |
-| Memory repository | `pandora-rvw-314296438-20260820/pandoras-box-memory` |
+| Verified main baseline | `a310c5c1508c6c231d06a935e22e2833e3d16ecf` |
+| Memory repository | `besfeng23/pandoras-box-memory` |
 | Operating source of truth | Pandora Memory hard-canon + exact committed source on this repository |
 
-mbanatao/* is historical evidence only. `banataosystems/Pandoras-box` is a recovery-era sibling name, not the operational Git remote.
+The retired `pandora-rvw-314296438-20260820` owner and all `mbanatao/*` repositories are historical evidence only. They are not operational Git identities.
 
-## Canonical Vercel identity (preserve, do not recreate)
+## Existing Vercel service (preserve during migration)
 
 | Field | Value |
 | --- | --- |
@@ -25,24 +25,39 @@ mbanatao/* is historical evidence only. `banataosystems/Pandoras-box` is a recov
 | Project ID | `prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk` |
 | Team ID | `team_3yw1CN59ce4pj5SwyQGCAqN3` |
 | Production origin | `https://mcpmaster.vercel.app` |
-| Memory origin | `https://pandorasbox-memory.vercel.app` |
+| Existing service state | Preserve; no client traffic migration until parallel endpoint is verified |
 
-Vault-backed provider readback on 2026-09-01 confirms this project exists under transferred team `team_3yw1CN59ce4pj5SwyQGCAqN3` and is Git-linked to `pandora-rvw-314296438-20260820/pandoras-box` on `main`. Production is already from the recovery-owner lineage, but the promoted production SHA is not the current GitHub `main`; exact production/source parity therefore remains unverified until a governed release binds the production deployment to an exact current source receipt.
+The existing project's provider metadata may still contain legacy Git binding. Treat that binding as historical provenance, not as the canonical source. Do not modify or replace the live service as part of the parallel deployment.
 
-Vercel team/account slugs are provider identity, not Git source authority. Current deployment metadata must bind `githubOrg=pandora-rvw-314296438-20260820` and `githubRepo=pandoras-box` before it can contribute release evidence.
+## Parallel Vercel target (pending)
 
-## Canonical Supabase identity
+| Field | Value |
+| --- | --- |
+| Project name | `pandoras-box-sincera` |
+| Team | `mbanatao` |
+| Hostname | `pandoras-box.sincera.chat` |
+| Source | `besfeng23/pandoras-box` `main`, delivered by CLI/tarball |
+| Status | Project creation blocked by Vercel team permission; no deployment or domain alias yet |
 
-Governed Edge functions and migrations in this repository are the source contract. Live project refs remain provider-authoritative only when bound to this exact source SHA/tree by an immutable receipt.
+## Shared backend identities
 
-## Remaining control-plane proof gates
+- MCP Auth/OAuth and ledger: Supabase project `ezevdupejriywcqaskl`.
+- Pandora Memory database: Tokyo Supabase project `xyefkykwuppbweabvvmk`.
+- Preserve all existing Edge Functions, schemas, RLS policies, grants, and ledger data.
+- Do not redirect the separate provider-management catalog until its replacement is independently verified.
 
-1. Preserve the existing Vercel Git binding to `pandora-rvw-314296438-20260820/pandoras-box` `main` and fail closed on source drift.
-2. Verify the required automation/protection posture without making the application public or weakening branch protection.
-3. Keep Vercel OIDC at the application layer.
-4. Capture exact production deployment + distinct rollback receipts before calling production verified.
-5. Bind live Supabase migration/function evidence to the exact release source.
-6. Capture the required physical Android Wi-Fi and mobile-data journey receipts.
-7. Require separately trusted external review and the repository-defined final owner authorization before release authority is complete.
+## GitHub identity
 
-Never commit bypass secrets, access tokens, service-role keys, or OIDC tokens.
+- Canonical GitHub login: `besfeng23`.
+- Canonical repository allowlist must include `besfeng23/pandoras-box`.
+- New deployment must use a fresh `besfeng23` PAT, with GitHub mutations disabled for initial verification.
+- Never copy `PANDORA_TRUSTED_EXTERNAL_REVIEW_APP_ID` into the new project.
+- Do not commit PATs, Vercel tokens, Supabase keys, OIDC tokens, or other credentials.
+
+## Release and migration gates
+
+1. Deploy the exact reviewed source from `besfeng23/pandoras-box`.
+2. Attach only `pandoras-box.sincera.chat`; preserve apex, `www`, and existing TXT records.
+3. Add OAuth redirect/issuer URLs only after reading and preserving the current allowlist.
+4. Verify `/health`, OAuth metadata, `memory.health`, GitHub identity `besfeng23`, and read-only access to `besfeng23/Nomothea` and `besfeng23/rullan-borromeo`.
+5. Keep client traffic on `mcpmaster.vercel.app` until every check passes and the owner explicitly authorizes traffic migration.
