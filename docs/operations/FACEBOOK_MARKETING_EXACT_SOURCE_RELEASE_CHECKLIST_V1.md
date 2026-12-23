@@ -1,7 +1,7 @@
 # Facebook Marketing Exact-Source Release Checklist v1
 
 **Tracker task:** FB-008  
-**Canonical repository:** `pandora-rvw-314296438-20260820/pandoras-box`  
+**Canonical repository:** `besfeng23/pandoras-box`  
 **Convergence base main SHA:** `2052edd4db6f5d5fd60c19603dbb3fa9af3022ad`  
 **Meta Business Login merge:** `f4675344f99a3d2cc23a9c360c9512826e921c5c`  
 **Operations generic-worker merge:** `74e7849f4e58c9d9dccbac50b106d4bde9c76e8e`  
