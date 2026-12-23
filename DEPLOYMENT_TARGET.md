@@ -38,7 +38,9 @@ Do not migrate MCP clients until the new endpoint passes the health, OAuth, Memo
 Pandora uses separate backend responsibilities:
 
 - MCP Auth/OAuth Supabase project: `ezevdupejriywcwqaskl` (active; `pandora-mcp-legacy-auth` and `pandora-memory-owner-auth` are deployed, with membership and legacy identity-binding tables present).
-- Execution ledger: not yet verified on that project. Its current inventory has no `mcpmaster-supabase-control` Edge Function or execution-ledger tables. The runtime ledger/control clients still reference `jcyqixttuebxqqfkjonq`; do not repoint them until the intended ledger schema, function, and data parity are verified.
+- Execution ledger location is **not** ezevdupe. A read-only Supabase PAT inventory confirms `jcyqixttuebxqqfkjonq` (`pandoras-box`, `ap-southeast-2`, `ACTIVE_HEALTHY`) is the current control/ledger project. It has active `mcpmaster-supabase-control` Edge Function v86 and `private.execution_plans`, `private.execution_plan_contexts`, `private.execution_audit_events`, `private.execution_audit_chain_state`, `private.execution_dispatch_outbox`, and `private.execution_learning_outbox` tables.
+- `ezevdupejriywcwqaskl` currently hosts MCP Auth/OAuth (`pandora-mcp-legacy-auth`, `pandora-memory-owner-auth`, `god-board-db`) and membership/identity-binding tables, but no execution-ledger tables or `mcpmaster-supabase-control` function.
+- This contradicts the requested topology of keeping the ledger on ezevdupe. Do not repoint or migrate the live ledger until the owner confirms the intended cutover; keep the existing `mcpmaster` ledger endpoint untouched.
 - Pandora Memory database: Tokyo project `xyefkykwuppbweabvvmk`.
 - Pandora Memory health currently reports `ok: true` through the connected Memory service.
 
