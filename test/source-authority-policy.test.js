@@ -21,7 +21,7 @@ test('machine policy blacklists the entire mbanatao owner namespace', () => {
   assert.equal(committed.mode, 'fail_closed');
   assert.equal(
     committed.canonical.source_repository,
-    'pandora-rvw-314296438-20260820/pandoras-box',
+    'besfeng23/pandoras-box',
   );
   assert.equal(committed.canonical.vercel_project_id, 'prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk');
   assert.equal(committed.canonical.production_origin, 'https://mcpmaster.vercel.app');
@@ -50,7 +50,7 @@ test('machine policy blacklists the entire mbanatao owner namespace', () => {
   assert.equal(repositorySourceStatus('banataosystems/fxpass'), 'operational');
   assert.equal(isOperationalRepository('banataosystems/fxpass'), true);
   assert.equal(
-    repositorySourceStatus('pandora-rvw-314296438-20260820/pandoras-box'),
+    repositorySourceStatus('besfeng23/pandoras-box'),
     'operational',
   );
   assert.equal(repositorySourceStatus('not a repository'), 'invalid');
