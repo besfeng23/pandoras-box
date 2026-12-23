@@ -37,7 +37,7 @@
     "@modelcontextprotocol/core": "2.3.1",
     "cross-spawn": "7.1.2",
     "@hono/node-server": "2.1.6",
-    "hono": "4.13.16",
+    "hono": "4.13.26",
     "fast-uri": "3.1.9",
     "ws": "8.23.0",
     "ip-address": "10.7.2",
@@ -83,12 +83,14 @@
     "proxy-addr": "2.0.8",
     "source-map-js": "1.2.2",
     "zod": "4.6.7",
-    "vite": "8.3.5",
+    "vite": "8.4.5",
     "@vercel/blob": {
       "undici": "6.29.1"
     },
     "@vercel/sandbox": {
       "undici": "6.29.1"
-    }
+    },
+    "es-toolkit": "1.54.0",
+    "semver": "7.8.6"
   }
 }
