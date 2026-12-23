@@ -276,7 +276,7 @@ jobs:
               raw = (root / path).read_bytes()
               assert len(raw) <= 131072 and hashlib.sha256(raw).hexdigest() == expected, path
               contents.append(raw)
-          pathlib.Path(os.environ['SQL_OUTPUT']).write_bytes(b'\\n'.join(contents))
+          pathlib.Path(os.environ['SQL_OUTPUT']).write_bytes(b'\n'.join(contents))
           print('Vendored canonical Memory SQL fixtures and all three SHA-256 digests verified')
           PY
       - name: Client and native SQL boundary
