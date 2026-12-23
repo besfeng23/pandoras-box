@@ -20,7 +20,7 @@ function envelope(overrides = {}) {
   return {
     schemaVersion: 1,
     repositoryId: 1345495177,
-    repository: "pandora-rvw-314296438-20260820/pandoras-box",
+    repository: "besfeng23/pandoras-box",
     pullRequestNumber: 588,
     headSha: "a".repeat(40),
     baseRef: "main",
