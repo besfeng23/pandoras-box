@@ -3,7 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.57.2";
 
 const URL=Deno.env.get("SUPABASE_URL")||"";
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
-const REPO="pandora-rvw-314296438-20260820/pandoras-box";
+const REPO="besfeng23/pandoras-box";
 const PROOF_SHA="ff9a9d91d631def224e5e813f0b00bb437419a59508e40e8ddc01003cdf38dd5";
 const SHA=/^[0-9a-f]{40}$/;
 const BR=/^(?:chatgpt|recovery|repair|fix)\/[A-Za-z0-9._\/-]{1,220}$|^enterprise-ui(?:[-\/][A-Za-z0-9._\/-]{1,200})?$/;
