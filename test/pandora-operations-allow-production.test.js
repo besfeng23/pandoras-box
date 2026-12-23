@@ -3,6 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),{randomUUID
 const {PGlite}=require("@electric-sql/pglite");
 const root=path.join(__dirname,"..");
 const base=fs.readFileSync(path.join(root,"supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"),"utf8");
+const canonicalOwner=fs.readFileSync(path.join(root,"supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"),"utf8");
 const toggle=fs.readFileSync(path.join(root,"supabase/migrations/20260926070600_operations_allow_production_v1.sql"),"utf8");
 
 async function rpc(db,name,args){
@@ -17,7 +18,7 @@ async function fixture(){
  create table public.memberships(organization_id uuid,user_id uuid,role text,status text);
  create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text not null,source_commit text,required_check_profile text,completed_at timestamptz);
  create function extensions.digest(data bytea,algorithm text) returns bytea language plpgsql immutable as $$begin if algorithm<>'sha256' then raise exception 'unsupported digest';end if;return pg_catalog.sha256(data);end$$;`);
- await db.exec(base);await db.exec(toggle);
+ await db.exec(base);await db.exec(canonicalOwner);await db.exec(toggle);
  const org=randomUUID(),project=randomUUID(),owner=randomUUID(),member=randomUUID();
  await db.query("insert into public.organizations values($1)",[org]);
  await db.query("insert into public.memberships values($1,$2,'owner','active'),($1,$3,'member','active')",[org,owner,member]);
