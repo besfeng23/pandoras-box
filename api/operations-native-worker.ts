@@ -21,7 +21,7 @@ const INFERENCE_URL =
 const REASONING_TASK_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/;
 const REASONING_UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REPOSITORY = "pandora-rvw-314296438-20260820/pandoras-box";
+const REPOSITORY = "besfeng23/pandoras-box";
 const OPERATIONS_MEMORY_REF = "xyefkykwuppbweabvvmk";
 const OPERATIONS_MEMORY_URL = `https://${OPERATIONS_MEMORY_REF}.supabase.co/functions/v1/pandora-memory-bridge`;
 const MEMORY_PROJECT_ID = "7c686cbd-d968-49d5-86cc-918f5e777bd2";
@@ -34,6 +34,7 @@ const WHOLE_SHEET_TASK = "OPS-WHOLE-SHEET-ACCEPTANCE-V3";
 const CANARY_PR = 741;
 const MEMORY_PROOF_URL =
   "https://mcpmaster-mk0h1rinp-mbanatao.vercel.app/operations-memory-canary.json";
+// Historical approval evidence from the retired GitHub owner; retained for provenance only.
 const MEMORY_APPROVAL_REF =
   "https://github.com/pandora-rvw-314296438-20260820/pandoras-box/issues/714#issuecomment-5844397041";
 const MEMORY_ROLLBACK_REF =
