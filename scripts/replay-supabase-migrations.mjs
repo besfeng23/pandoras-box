@@ -185,14 +185,17 @@ function portableSql(filename, source) {
   // Historical migrations stay byte-for-byte immutable in Git. The replay
   // database applies current owner/team identities to validate present runtime
   // behavior against besfeng23 without rewriting migration history.
-  transformed = transformed
-    .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23');
-  // This historical convergence migration deliberately searches for the
-  // pre-migration banataosystems literals. Preserve those search sentinels in
-  // that one file while retargeting its replacement values to besfeng23.
+  // The new canonical-owner migration must retain its legacy search
+  // sentinels so its DO block can rewrite functions created by earlier
+  // migrations. Other replayed historical migrations normalize this owner.
+  if (filename !== '20261223110000_operations_canonical_owner_source_v1.sql') {
+    transformed = transformed
+      .replaceAll('pandora-rvw-314296438-20260820', 'besfeng23');
+  }
   const preservesLegacySentinels = new Set([
     '20260901035000_align_recovery_authority_and_vercel_scope.sql',
     '20260901040000_align_recovery_authority_constraints.sql',
+    '20261223110000_operations_canonical_owner_source_v1.sql',
   ]).has(filename);
   if (!preservesLegacySentinels) {
     transformed = transformed
