@@ -22,6 +22,10 @@ const migration = fs.readFileSync(
 	),
 	"utf8",
 );
+const canonicalOwnerMigration = fs.readFileSync(
+	path.join(__dirname, "../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"),
+	"utf8",
+);
 let db;
 const SHA = "a".repeat(40);
 function spec(id = "A", patch = {}) {
@@ -125,6 +129,7 @@ test.before(async () => {
 		`create role anon; create role authenticated; create role service_role; create schema private; create schema extensions; create table public.organizations(id uuid primary key); create table public.memberships(organization_id uuid,user_id uuid,role text,status text); create table public.pandora_verification_runs(id uuid primary key,organization_id uuid not null,project_id uuid not null,status text not null,source_commit text,required_check_profile text,completed_at timestamptz); create function extensions.digest(data bytea,algorithm text) returns bytea language plpgsql immutable as $$ begin if algorithm<>'sha256' then raise exception 'unsupported digest'; end if; return pg_catalog.sha256(data); end $$;`,
 	);
 	await db.exec(migration);
+	await db.exec(canonicalOwnerMigration);
 });
 test.after(async () => {
 	await db?.close();
