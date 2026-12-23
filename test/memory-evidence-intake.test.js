@@ -33,7 +33,7 @@ function validArgs() {
       { type: "project_version", ref: "project-version-verified-0001" },
       { type: "verification_run", ref: "verification-run-pass-0001" },
       { type: "artifact_digest", ref: SHA256, sha256: SHA256, artifact_class: "verified-build-artifact" },
-      { type: "github_source", ref: "pandora-rvw-314296438-20260820/pandoras-box#37@" + SHA40 },
+      { type: "github_source", ref: "besfeng23/pandoras-box#37@" + SHA40 },
     ],
     provenance: {
       source_type: "owner_device_recording",
