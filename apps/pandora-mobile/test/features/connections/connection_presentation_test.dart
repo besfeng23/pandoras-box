@@ -47,7 +47,7 @@ void main() {
   });
 
   test('generated GitHub account identifiers are not primary copy', () {
-    const raw = 'GitHub Account — github-app-123456';
+    const raw = 'GitHub Account — pandora-rvw-314296438-20260820';
     expect(connectionProviderDisplayName(raw), 'GitHub');
     expect(connectionDisplayIdentity('GitHub', raw), 'Pandora GitHub account');
     expect(connectionIdentityNeedsTooltip(raw), isTrue);
