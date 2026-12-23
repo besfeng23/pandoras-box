@@ -11,6 +11,10 @@ const runtimeMigration = fs.readFileSync(
 	path.join(__dirname, "../supabase/migrations/20260925101319_pandora_operations_room_runtime_v1.sql"),
 	"utf8",
 );
+const canonicalOwnerMigration = fs.readFileSync(
+	path.join(__dirname, "../supabase/migrations/20261223110000_operations_canonical_owner_source_v1.sql"),
+	"utf8",
+);
 const reconciliationMigration = fs.readFileSync(
 	path.join(__dirname, "../supabase/migrations/20260928031824_operations_external_success_reconciliation_v1.sql"),
 	"utf8",
@@ -256,6 +260,7 @@ test.before(async () => {
 		create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
 	`);
 	await db.exec(runtimeMigration);
+	await db.exec(canonicalOwnerMigration);
 	await db.exec(`
 		create table private.pandora_ops_source_execution_receipts (
 			organization_id uuid not null,project_id uuid not null,task_key text not null,
