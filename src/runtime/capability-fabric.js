@@ -51,7 +51,7 @@ function loadCapabilityFabric(options = {}) {
 function validateFabric(fabric) {
   if (!fabric || typeof fabric !== "object" || Array.isArray(fabric)) fail("root must be an object");
   if (fabric.schemaVersion !== "1.0.0" || fabric.catalogVersion !== "1.0.0") fail("unsupported version");
-  if (fabric.canonicalRepository !== "pandora-rvw-314296438-20260820/pandoras-box") fail("wrong canonical repository");
+  if (fabric.canonicalRepository !== "besfeng23/pandoras-box") fail("wrong canonical repository");
   if (fabric.principles?.catalogPresenceGrantsAuthority !== false) fail("catalog must never grant authority");
   if (fabric.principles?.credentialsInCatalog !== false) fail("catalog must prohibit credentials");
   if (fabric.principles?.verifiedLearningOnly !== true) fail("verified learning invariant missing");
