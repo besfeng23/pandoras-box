@@ -371,7 +371,10 @@ class ExecutionLedgerClient {
         // receives its own canonical project scope derived from the fail-closed source authority policy.
         const memoryProjectKey = intake?.projectKey
             ? (0, source_authority_js_1.memoryProjectKeyForProjectOsIntake)(intake.projectKey)
-            : (0, source_authority_js_1.memoryProjectKeyForPlanArgs)(input.args);
+            : (0, source_authority_js_1.memoryProjectKeyForPlanArgs)(input.args, input.tool);
+        if (!memoryProjectKey || !this.contextProvider || !this.contextLedger) {
+            throw new ExecutionLedgerError('Canonical Pandora Memory scope and context services are required', 503);
+        }
         const contextArgs = memoryProjectKey
             ? { ...input.args, projectKey: memoryProjectKey }
             : input.args;
@@ -389,6 +392,10 @@ class ExecutionLedgerClient {
                     args: contextArgs,
                 }, error);
             }
+        }
+        if (!hydrated?.envelope || !['available', 'empty'].includes(hydrated.envelope.status) ||
+            (input.risk !== 'read' && hydrated.envelope.status !== 'available')) {
+            throw new ExecutionLedgerError('Required Pandora Memory context is unavailable', 503);
         }
         const parsed = await this.request(vercelOidcToken, createPayload);
         const durablePlan = PlanResponseSchema.parse(parsed).plan;
@@ -411,6 +418,9 @@ class ExecutionLedgerClient {
                 contextEnvelope: hydrated.envelope,
             })
             : false;
+        if (!memoryContextRecorded) {
+            throw new ExecutionLedgerError('Pandora Memory context was not recorded', 503);
+        }
         return PlanSchema.parse({
             ...plan,
             memoryContext: hydrated.envelope,

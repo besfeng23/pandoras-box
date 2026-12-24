@@ -66,7 +66,7 @@ test("ExecutionLedgerClient.createPlan injects derived projectKey into contextAr
   };
 
   const client = new ExecutionLedgerClient({
-    contextLedger: null,
+    contextLedger: { attach: async () => true },
     contextProvider: {
       hydrate: async (_token, input) => {
         hydratedInput = input;
@@ -125,4 +125,12 @@ test("ExecutionLedgerClient.createPlan injects derived projectKey into contextAr
   );
   assert.equal(result.planId, planId);
   assert.equal(result.memoryContextHash, "a".repeat(64));
+});
+
+test("gateway provider scope uses exact targets, not team membership", () => {
+  assert.equal(memoryProjectKeyForPlanArgs({}, "vercel.list-accounts"), "mcpmaster-pandoras-box");
+  assert.equal(memoryProjectKeyForPlanArgs({ projectId: "prj_Y5rZVcq8xJVzHVt4uvfmg9wPvXMk" }, "vercel.write-api"), "mcpmaster-pandoras-box");
+  assert.equal(memoryProjectKeyForPlanArgs({ pathSegments: ["projects", "526760"] }, "posthog.write-api"), "mcpmaster-pandoras-box");
+  assert.equal(memoryProjectKeyForPlanArgs({ teamId: "team_3yw1CN59ce4pj5SwyQGCAqN3" }, "vercel.write-api"), undefined);
+  assert.equal(memoryProjectKeyForPlanArgs({ projectId: "other" }, "posthog.write-api"), undefined);
 });
