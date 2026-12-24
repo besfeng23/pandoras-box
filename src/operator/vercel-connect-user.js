@@ -1,8 +1,8 @@
 "use strict";
 
-const DEFAULT_CONNECTOR = "mcpmaster.vercel.app/pandoras-box";
+const DEFAULT_CONNECTOR = "supabase/7777";
 const DEFAULT_VERCEL_API_BASE = "https://api.vercel.com";
-const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const USER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 class VercelConnectUserError extends Error {
   constructor(code, message, status = 503) {
@@ -90,7 +90,7 @@ function vercelErrorCode(payload) {
 class VercelConnectUserBroker {
   constructor({
     connector = DEFAULT_CONNECTOR,
-    providerUserinfoUrl,
+    subjectId,
     vercelApiBase = DEFAULT_VERCEL_API_BASE,
     fetchImpl = globalThis.fetch,
   } = {}) {
@@ -106,7 +106,7 @@ class VercelConnectUserBroker {
       throw new Error("Vercel Connect requires fetch");
     }
     this.connector = connectorValue;
-    this.providerUserinfoUrl = httpsUrl(providerUserinfoUrl, "Provider userinfo URL").toString();
+    this.subjectId = subjectId ? userId(subjectId) : undefined;
     this.vercelApiBase = httpsUrl(vercelApiBase, "Vercel API base").origin;
     this.fetchImpl = fetchImpl;
   }
@@ -122,7 +122,7 @@ class VercelConnectUserBroker {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          subject: { type: "user", id: userId(subjectId) },
+          subject: { type: "user", id: this.subjectId || userId(subjectId) },
           ...body,
         }),
         redirect: "error",
@@ -151,10 +151,10 @@ class VercelConnectUserBroker {
   }
 
   async probe({ userId: subjectId, vercelOidcToken }) {
-    const safeUserId = userId(subjectId);
+    const resolvedSubjectId = this.subjectId || userId(subjectId);
     const { response, payload } = await this.requestConnect(
       "token",
-      safeUserId,
+      resolvedSubjectId,
       vercelOidcToken,
     );
     if (!response.ok) {
@@ -162,7 +162,7 @@ class VercelConnectUserBroker {
       if (errorCode === "user_authorization_required") {
         throw new VercelConnectUserError(
           "VERCEL_CONNECT_USER_NOT_READY",
-          "This Pandora user has not authorized the Vercel Connect provider yet.",
+          "This Vercel profile has not authorized the Supabase connector yet.",
           409,
         );
       }
@@ -179,34 +179,7 @@ class VercelConnectUserBroker {
         503,
       );
     }
-
-    const providerResponse = await this.fetchImpl(this.providerUserinfoUrl, {
-      method: "GET",
-      headers: {
-        authorization: "Bearer " + payload.token,
-        accept: "application/json",
-      },
-      redirect: "error",
-    });
-    const providerPayload = await jsonBody(providerResponse);
-    if (!providerResponse.ok || typeof providerPayload.sub !== "string") {
-      throw new VercelConnectUserError(
-        "VERCEL_CONNECT_PROVIDER_PROBE_FAILED",
-        "The Vercel Connect token could not be verified with the provider.",
-        503,
-      );
-    }
-    if (providerPayload.sub !== safeUserId) {
-      throw new VercelConnectUserError(
-        "VERCEL_CONNECT_SUBJECT_MISMATCH",
-        "The Vercel Connect token subject does not match the authenticated Pandora user.",
-        409,
-      );
-    }
-    return {
-      subjectId: safeUserId,
-      emailVerified: providerPayload.email_verified === true,
-    };
+    return { subjectId: resolvedSubjectId, emailVerified: false };
   }
 }
 
