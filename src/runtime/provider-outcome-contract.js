@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProviderExecutionOutcomeError = void 0;
 exports.emitReconciliationEvent = emitReconciliationEvent;
+exports.emitRateLimitWarning = emitRateLimitWarning;
 exports.finalizationAmbiguity = finalizationAmbiguity;
 exports.localPostSuccessError = localPostSuccessError;
 exports.markProviderOutcome = markProviderOutcome;
@@ -205,13 +206,62 @@ function explicitOutcome(error) {
   return TRUSTED_OUTCOME_MARKS.get(error)?.outcome;
 }
 
+function buildSanitizedRateLimitMeta(error, failure, identity, status) {
+  const rawRetryMs = Number.isInteger(failure?.retryAfterMs)
+    ? failure.retryAfterMs
+    : Number.isInteger(error?.retryAfterMs)
+      ? error.retryAfterMs
+      : Number.isFinite(error?.retryAfterSec) && error.retryAfterSec >= 0
+        ? Math.round(error.retryAfterSec * 1000)
+        : Number.isFinite(failure?.retryAfterSec) && failure.retryAfterSec >= 0
+          ? Math.round(failure.retryAfterSec * 1000)
+          : undefined;
+  return safeMetadata({
+    provider: failure?.provider ?? error?.provider,
+    operation: failure?.operation ?? error?.operation ?? identity?.tool,
+    httpStatus: Number.isInteger(failure?.httpStatus) ? failure.httpStatus : status,
+    retryAfterMs: rawRetryMs,
+    correlationId: failure?.correlationId ?? error?.correlationId,
+    privacyScanVersion: failure?.privacyScanVersion,
+  });
+}
+
+function emitRateLimitWarning(meta) {
+  if (!meta || meta.httpStatus !== 429) return;
+  try {
+    const retryAfterSec = typeof meta.retryAfterMs === "number"
+      ? Math.round((meta.retryAfterMs / 1000) * 1000) / 1000
+      : null;
+    console.warn(JSON.stringify({
+      event: "provider_rate_limited",
+      provider: meta.provider ?? null,
+      operation: meta.operation ?? null,
+      httpStatus: 429,
+      retryAfterMs: typeof meta.retryAfterMs === "number" ? meta.retryAfterMs : null,
+      retryAfterSec,
+      correlationId: meta.correlationId ?? null,
+    }));
+  } catch { /* logging cannot alter provider truth */ }
+}
+
 function normalizedProviderError(error, identity) {
-  if (error instanceof ProviderExecutionOutcomeError) return error;
+  if (error instanceof ProviderExecutionOutcomeError) {
+    if (error.status === 429 || error.failure?.httpStatus === 429) {
+      emitRateLimitWarning(buildSanitizedRateLimitMeta(error, error.failure, identity, error.status));
+    }
+    return error;
+  }
   const failure = error?.failure && typeof error.failure === "object" ? error.failure : {};
   const status = Number.isInteger(error?.status)
     ? error.status : Number.isInteger(failure.httpStatus) ? failure.httpStatus : 503;
   const outcome = explicitOutcome(error) || "ambiguous";
   const reconciliationRequired = outcome === "ambiguous" || outcome === "succeeded";
+  const providerFailure = status === 429 || failure.httpStatus === 429
+    ? buildSanitizedRateLimitMeta(error, failure, identity, status)
+    : failure;
+  if (status === 429 || providerFailure.httpStatus === 429) {
+    emitRateLimitWarning(providerFailure);
+  }
   return new ProviderExecutionOutcomeError({
     providerOutcome: outcome,
     downstreamProcessingOutcome: outcome === "succeeded" ? "failed" : "not_started",
@@ -223,7 +273,7 @@ function normalizedProviderError(error, identity) {
     reconciliationRequired,
     status,
     identity,
-    providerFailure: failure,
+    providerFailure,
     summary: reconciliationRequired
       ? "Provider execution outcome requires reconciliation before any repeat"
       : "Provider contract proves the mutation did not create an external side effect",
